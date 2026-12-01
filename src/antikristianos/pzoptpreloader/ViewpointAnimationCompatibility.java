@@ -15,6 +15,7 @@ public final class ViewpointAnimationCompatibility {
     }
     public static boolean sessionReady(){return ready;}
     public static boolean selected(){return ready&&selected;}
-    public static boolean serialModelUpdate(boolean hasActiveModel){return hasActiveModel&&ready&&selected;}
-    public static boolean serialModelUpdate(zombie.characters.IsoGameCharacter character){return selected()&&(character.hasActiveModel()||ViewpointSkeletonCompatibility.owns(character));}
+    private static boolean modelProtection(){return selected()||ViewpointSkeletonCompatibility.active();}
+    public static boolean serialModelUpdate(boolean hasActiveModel){return hasActiveModel&&modelProtection();}
+    public static boolean serialModelUpdate(zombie.characters.IsoGameCharacter character){return modelProtection()&&(character.hasActiveModel()||ViewpointSkeletonCompatibility.owns(character));}
 }

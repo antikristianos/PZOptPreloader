@@ -85,9 +85,10 @@ public final class Payload {
         targets = Set.copyOf(Arrays.asList(list.split(",")));
         try (var files = Files.walk(root)) {
             for (Path file : files.filter(Files::isRegularFile).toList()) {
+                String relative = root.relativize(file).toString().replace(File.separatorChar, '/');
+                if (!runtimeFile(relative)) continue;
                 Path actual = file.toRealPath();
                 if (!actual.startsWith(root)) throw new IOException("Payload file leaves its source directory: " + file);
-                String relative = root.relativize(file).toString().replace(File.separatorChar, '/');
                 if(NativeSource.is(this)&&relative.startsWith("pzopt/overrides/"))relative=relative.substring("pzopt/overrides/".length());
                 if (relative.endsWith(".class")) classes.put(relative.substring(0, relative.length() - 6), file);
                 else if (relative.startsWith("media/")) media.put(relative.toLowerCase(Locale.ROOT), file);
@@ -100,9 +101,19 @@ public final class Payload {
             for (String line : Files.readAllLines(manifest)) {
                 if (line.isBlank() || line.startsWith("#")) continue;
                 Path required = root.resolve(line.replace('\\', '/')).normalize();
-                if (!required.startsWith(root) || !Files.isRegularFile(required)) throw new IOException("Missing or unsafe manifest file: " + line);
+                if (!required.startsWith(root) || required.equals(root) || line.contains(":")) throw new IOException("Unsafe manifest file: " + line);
+                if (!runtimeFile(root.relativize(required).toString().replace(File.separatorChar, '/'))) continue;
+                if (!Files.isRegularFile(required) || !required.toRealPath().startsWith(root)) throw new IOException("Missing or unsafe manifest file: " + line);
             }
         }
+    }
+
+    /** Shared by discovery and retained originals; upstream installation tools are never runtime inputs. */
+    static boolean runtimeFile(String relative) {
+        String lower=relative.toLowerCase(Locale.ROOT);
+        if(lower.startsWith("pzopt/agent/")||lower.startsWith("pzopt/uninstall/")||lower.startsWith("pzopt/licenses/"))return false;
+        for(String extension:List.of(".cmd",".bat",".ps1",".bash",".sh"))if(lower.endsWith(extension))return false;
+        return relative.endsWith(".class")||relative.startsWith("media/")||relative.startsWith("pzopt/")||relative.startsWith("natives/");
     }
 
     public boolean selected(String name, boolean server) {
@@ -147,7 +158,7 @@ public final class Payload {
         if(!server&&NativeSource.is(this))source=ViewpointAnimationRepair.patch(name,source);
         if(!server&&NativeSource.is(this))source=ViewpointSkeletonRepair.patch(name,source);
         if(!server&&NativeSource.is(this))source=ViewpointTextureRepair.patch(name,source);
-        if(!server&&NativeSource.NEXT_COMMIT.equals(NativeSource.sourceCommit(this)))source=SeatedIsoDepthRepair.patch(name,source);
+        if(!server&&NativeSource.currentFeatures(this))source=SeatedIsoDepthRepair.patch(name,source);
         if(!server&&NativeSource.is(this))source=SsrHashExtentRepair.patch(name,source);
         if(!server&&NativeSource.is(this))source=FogDepthCopyRepair.patch(name,source);
         if(!server&&manualAdp==ManualAdpCompatibility.Kind.STANDARD)source=ManualAdpCompatibility.keepManualPhysics(name,source);
@@ -158,12 +169,12 @@ public final class Payload {
         if(shoreLighting)bytes=PuddleFootprintRepair.patch(name,PuddleMatrixRepair.patch(name,WallReflectionRepair.patch(name,ShoreReceiverRepair.patch(name,TextureSamplingRepair.patch(name,ShoreFloorRepair.patch(name,bytes,NativeSource.is(this)))))));
         if(shoreLighting)bytes=StandingObjectCutaway.depthScope(name,bytes);
         if(shoreLighting)bytes=BushGroundCoverage.patch(name,bytes);
-        if(NativeSource.NEXT_COMMIT.equals(NativeSource.sourceCommit(this)))bytes=VehicleVegetationRepair.patch(name,bytes);
-        if(shoreLighting&&NativeSource.NEXT_COMMIT.equals(NativeSource.sourceCommit(this)))bytes=ViewpointNativePresentationRepair.patch(name,bytes);
+        if(NativeSource.currentFeatures(this))bytes=VehicleVegetationRepair.patch(name,bytes);
+        if(shoreLighting&&NativeSource.currentFeatures(this))bytes=ViewpointNativePresentationRepair.patch(name,bytes);
         bytes=UiMoveReplayRepair.patch(name, RainTileRepair.patch(name, RainRippleRepair.patch(name, bytes)));
         if(shoreLighting)bytes=OffscreenReflectionRepair.patch(name,DoorShadowRepair.patch(name,ShoreReflectionRepair.patch(name,UiDependencyRepair.patch(name,bytes))));
         if(NativeSource.is(this))bytes=SplitScreenPacketRepair.patch(name,bytes,NativeSource.sourceCommit(this));
-        if(!server&&NativeSource.NEXT_COMMIT.equals(NativeSource.sourceCommit(this)))bytes=NativeVehicleCharactersRepair.patch(name,bytes);
+        if(!server&&NativeSource.currentFeatures(this))bytes=NativeVehicleCharactersRepair.patch(name,bytes);
         if(NativeSource.is(this))bytes=SplitScreenHdrRepair.patch(name,bytes,NativeSource.sourceCommit(this));
         return uiStencil?UiStencilRepair.patch(name,bytes):bytes;
         } finally {NativeSource.leave(previousNative);}

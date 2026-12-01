@@ -107,11 +107,34 @@ public final class OffscreenReflectionShaders {
         String helper="uniform vec4 "+VIEW+";\nuniform vec2 "+ORIGIN+";\nuniform float "+PASS+";\n"
             +(masked?"uniform float "+PHYSICAL_MASK_ON+";\n":"")
             +"vec4 pzOptReflectionFragment(){return gl_FragCoord+vec4("+ORIGIN+",0.0,0.0);}\n";
-        source=source.substring(0,first.start())+helper+source.substring(first.start());
+        int declarations=NativeSource.retainLighting(RuntimeState.payload)?globalHeader(source):first.start();
+        source=source.substring(0,declarations)+helper+source.substring(declarations);
         return source+"\nvoid main(){\n vec2 p=pzOptReflectionFragment().xy;\n"
             +" if("+PASS+">0.5 && "+PASS+"<1.5 && all(greaterThanEqual(p,"+VIEW+".xy)) && all(lessThan(p,"+VIEW+".xy+"+VIEW+".zw))) discard;\n"
             +" pzOptReflectionCameraMain();\n"
             +(scatter?" if("+PASS+">0.5 && PZ_SSR_OUT.a<0.01) discard;\n":"")+"}\n";
+    }
+    /** Put declarations outside optional Lighting functions, after the native directive prologue. */
+    private static int globalHeader(String source){
+        int position=0,depth=0,outer=-1;
+        while(position<source.length()){
+            char c=source.charAt(position);
+            if(Character.isWhitespace(c)){position++;continue;}
+            if(source.startsWith("//",position)){int end=source.indexOf('\n',position);position=end<0?source.length():end+1;continue;}
+            if(source.startsWith("/*",position)){int end=source.indexOf("*/",position+2);if(end<0)throw new IllegalStateException("Unclosed shader header comment");position=end+2;continue;}
+            if(c=='#'){
+                int start=position,end;
+                do{end=source.indexOf('\n',position);if(end<0)end=source.length();String line=source.substring(position,end).stripTrailing();position=end<source.length()?end+1:end;if(!line.endsWith("\\"))break;}while(position<source.length());
+                String directive=source.substring(start,end).stripLeading();
+                if(directive.matches("(?s)#\\s*(?:if|ifdef|ifndef)\\b.*")){if(depth++==0)outer=start;}
+                else if(directive.matches("(?s)#\\s*endif\\b.*")){if(--depth<0)throw new IllegalStateException("Unbalanced shader header conditional");if(depth==0)outer=-1;}
+                continue;
+            }
+            if(depth==0)return position;
+            if(outer<0||source.substring(outer,position).matches("(?s).*#\\s*extension\\b.*"))throw new IllegalStateException("Mixed conditional extension/declaration header requires review");
+            return outer;
+        }
+        throw new IllegalStateException("Missing shader declarations");
     }
     /** Receiver writes remain inside the original image and this player's visible viewport. */
     public static String guardScatter(String source) {

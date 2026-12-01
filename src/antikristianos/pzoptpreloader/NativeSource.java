@@ -10,7 +10,7 @@ import org.json.JSONObject;
 
 /** Exact native-source identity and final-definition filtering; never rewrites installed input. */
 public final class NativeSource {
-    public static final String COMMIT="fad57862",NEXT_COMMIT="20f89d32",REVISION="3d39148846";
+    public static final String COMMIT="fad57862",NEXT_COMMIT="20f89d32",LATEST_COMMIT="52286a9f",REVISION="3d39148846";
     private static final ThreadLocal<Boolean> REPAIR=ThreadLocal.withInitial(()->false);
     private record Context(Payload payload){ }
     private static final ThreadLocal<ArrayDeque<Context>> CONTEXT=ThreadLocal.withInitial(ArrayDeque::new);
@@ -19,11 +19,22 @@ public final class NativeSource {
     private static String profileKey(String commit){
         if(commit==null)return null;
         if(commit.startsWith(COMMIT))return COMMIT;
-        return commit.startsWith(NEXT_COMMIT)?NEXT_COMMIT:null;
+        if(commit.startsWith(NEXT_COMMIT))return NEXT_COMMIT;
+        return commit.startsWith(LATEST_COMMIT)?LATEST_COMMIT:null;
     }
     static boolean reviewedCommit(String commit){return profileKey(commit)!=null;}
     public static String sourceCommit(Payload p){return p==null?null:profileKey(p.build.getProperty("commit",""));}
     public static boolean is(Payload p){return sourceCommit(p)!=null&&REVISION.equals(p.build.getProperty("revision"));}
+    /** Reviewed sources carrying the repairs first introduced for 20f89d32. */
+    public static boolean currentFeatures(Payload p){String key=sourceCommit(p);return is(p)&&(NEXT_COMMIT.equals(key)||LATEST_COMMIT.equals(key));}
+    /** Older originals retain the user's former visual exclusions. */
+    public static boolean retainLighting(Payload p){return is(p)&&LATEST_COMMIT.equals(sourceCommit(p));}
+    static boolean frameResource(Payload p,String name,String hash){
+        if(!retainLighting(p))return false;
+        try{var resources=profile(p).optJSONObject("frameResources");var values=resources==null?null:resources.optJSONArray(name);
+            if(values!=null)for(Object value:values)if(hash.equals(value))return true;return false;
+        }catch(IOException error){throw new IllegalStateException(error);}
+    }
     private static synchronized JSONObject profile(Payload p)throws IOException {
         String key=sourceCommit(p);if(key==null)throw new IOException("Unknown native source profile");
         JSONObject profile=PROFILES.get(key);

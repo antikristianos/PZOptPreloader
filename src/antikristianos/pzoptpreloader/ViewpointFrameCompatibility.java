@@ -28,7 +28,7 @@ public final class ViewpointFrameCompatibility {
     public static int enterReplay(){if(!active())return -1;int previous=REPLAY.get();REPLAY.set(previous+1);return previous;}
     public static void exitReplay(int previous){if(previous>=0)REPLAY.set(previous);}
     public static void replayedSwap(){
-        if(!active()||REPLAY.get()==0||overlayFailed||RuntimeState.server||RuntimeState.payload==null||!NativeSource.NEXT_COMMIT.equals(NativeSource.sourceCommit(RuntimeState.payload)))return;
+        if(!active()||REPLAY.get()==0||overlayFailed||RuntimeState.server||RuntimeState.payload==null||!NativeSource.currentFeatures(RuntimeState.payload))return;
         try{if(OverlaySink.SWAP!=null)OverlaySink.SWAP.invokeExact();}
         catch(Throwable error){overlayFailed=true;System.err.println("[PZOptPreloader/Viewpoint] optional overlay frame counter inactive: "+error);}
     }

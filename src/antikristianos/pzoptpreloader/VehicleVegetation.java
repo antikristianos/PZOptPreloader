@@ -68,7 +68,7 @@ public final class VehicleVegetation {
         static MethodHandle lookup(){try{return MethodHandles.publicLookup().unreflect(Class.forName("pzopt.Overrides").getMethod("enabled"));}catch(ReflectiveOperationException|LinkageError absent){return null;}}
     }
     static boolean enabled(){
-        if(RuntimeState.server||RuntimeState.payload==null||!NativeSource.NEXT_COMMIT.equals(NativeSource.sourceCommit(RuntimeState.payload))||Native.ENABLED==null)return false;
+        if(RuntimeState.server||RuntimeState.payload==null||!NativeSource.currentFeatures(RuntimeState.payload)||Native.ENABLED==null)return false;
         try{return (boolean)Native.ENABLED.invokeExact();}catch(Throwable unavailable){return false;}
     }
     public static void update(int player){

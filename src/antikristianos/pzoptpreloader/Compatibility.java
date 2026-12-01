@@ -103,7 +103,10 @@ public final class Compatibility {
         }
         Map<String,byte[]> result=new TreeMap<>();
         try{
-            for(var entry:bytes.entrySet())result.put(VisualExclusions.mapped(entry.getKey()),VisualExclusions.patch(entry.getKey(),entry.getValue(),!LEGACY.equals(actual)));
+            for(var entry:bytes.entrySet()){
+                if(NativeSource.retainLighting(payload))result.put(entry.getKey(),entry.getValue());
+                else result.put(VisualExclusions.mapped(entry.getKey()),VisualExclusions.patch(entry.getKey(),entry.getValue(),!LEGACY.equals(actual)));
+            }
         }catch(RuntimeException error){throw new Payload.SourceUnavailable("incompatible","Excluded-feature adapter refused: "+error.getMessage());}
         try(java.util.jar.JarFile game=new java.util.jar.JarFile(gameJar().toFile())){
             if(actual.equals(payload.build.getProperty("revision"))){

@@ -9,6 +9,7 @@ public final class ShoreReflectionRepair {
     public static final String DESCRIPTOR="(Lzombie/iso/IsoCell$PerPlayerRender;IJ)V";
     private static final String STATE="antikristianos/pzoptpreloader/ShoreReflectionState";
     private static final String NAME="performRenderTiles",ORIGINAL="pzoptPreloaderRenderTilesBeforeReflectionFinish",FINISH="pzoptPreloaderFinishShoreReflections";
+    private static final String PUDDLES="pzoptPreloaderShorePuddlesWithoutSnow",PUDDLES_DESC="(L"+TARGET+";II)V";
     private static final String HASH="b2425759ca540d918331aaadfc2cce36d8522f41d7f4dd63da7a0acdaefda713";
     private ShoreReflectionRepair() { }
     public static byte[] patch(String name,byte[] bytes)throws IOException {
@@ -21,7 +22,7 @@ public final class ShoreReflectionRepair {
         ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
             @Override public MethodVisitor visitMethod(int a,String n,String d,String s,String[] e){
-                if(n.equals(ORIGINAL)||n.equals(FINISH))throw new IllegalStateException("Late-shore scope already present");
+                if(n.equals(ORIGINAL)||n.equals(FINISH)||n.equals(PUDDLES))throw new IllegalStateException("Late-shore scope already present");
                 if(!n.equals(NAME)||!d.equals(DESCRIPTOR))return super.visitMethod(a,n,d,s,e);
                 wrapper(super.visitMethod(a,n,d,s,e));
                 return new MethodVisitor(Opcodes.ASM9,super.visitMethod(a,ORIGINAL,d,s,e)){
@@ -33,12 +34,24 @@ public final class ShoreReflectionRepair {
                             hits[3]++;super.visitMethodInsn(Opcodes.INVOKESTATIC,TARGET,FINISH,"()V",false);
                         }
                         if(owner.equals(TARGET)&&method.equals("renderWaterShore")&&desc.equals("(I)V"))hits[1]++;
-                        if(owner.equals(TARGET)&&method.equals("renderPuddlesTranslucentFloorsOnly")&&desc.equals("(II)V"))hits[2]++;
+                        if(owner.equals(TARGET)&&method.equals("renderPuddlesTranslucentFloorsOnly")&&desc.equals("(II)V")){
+                            if(op!=Opcodes.INVOKEVIRTUAL)throw new IllegalStateException("Unsupported shore puddle invocation");
+                            hits[2]++;super.visitMethodInsn(Opcodes.INVOKESTATIC,TARGET,PUDDLES,PUDDLES_DESC,false);return;
+                        }
                         super.visitMethodInsn(op,owner,method,desc,itf);
                     }
                 };
             }
             @Override public void visitEnd(){
+                MethodVisitor puddles=super.visitMethod(Opcodes.ACC_PRIVATE|Opcodes.ACC_STATIC|Opcodes.ACC_SYNTHETIC,PUDDLES,PUDDLES_DESC,null,null);
+                Label allowed=new Label();puddles.visitCode();
+                puddles.visitMethodInsn(Opcodes.INVOKESTATIC,"zombie/iso/fboRenderChunk/FBORenderSnow","getInstance","()Lzombie/iso/fboRenderChunk/FBORenderSnow;",false);
+                puddles.visitMethodInsn(Opcodes.INVOKEVIRTUAL,"zombie/iso/fboRenderChunk/FBORenderSnow","isSnowAnywhere","()Z",false);
+                puddles.visitJumpInsn(Opcodes.IFEQ,allowed);puddles.visitInsn(Opcodes.RETURN);
+                puddles.visitLabel(allowed);puddles.visitFrame(Opcodes.F_SAME,0,null,0,null);
+                puddles.visitVarInsn(Opcodes.ALOAD,0);puddles.visitVarInsn(Opcodes.ILOAD,1);puddles.visitVarInsn(Opcodes.ILOAD,2);
+                puddles.visitMethodInsn(Opcodes.INVOKEVIRTUAL,TARGET,"renderPuddlesTranslucentFloorsOnly","(II)V",false);
+                puddles.visitInsn(Opcodes.RETURN);puddles.visitMaxs(0,0);puddles.visitEnd();
                 MethodVisitor m=super.visitMethod(Opcodes.ACC_PRIVATE|Opcodes.ACC_STATIC|Opcodes.ACC_SYNTHETIC,FINISH,"()V",null,null);
                 Label done=new Label();m.visitCode();m.visitMethodInsn(Opcodes.INVOKESTATIC,STATE,"consume","()Z",false);
                 m.visitJumpInsn(Opcodes.IFEQ,done);m.visitMethodInsn(Opcodes.INVOKESTATIC,"pzopt/Ssr","afterWater","()V",false);
