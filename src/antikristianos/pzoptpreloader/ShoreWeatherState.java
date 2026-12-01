@@ -31,9 +31,26 @@ public final class ShoreWeatherState {
         return new Entry(rc);
     }
     public static void bakeStart(IsoChunk chunk,int level){Entry e=descriptor(chunk,level);if(e!=null)SpriteRenderer.instance.drawGeneric(new Packet(e,true,false));}
-    public static void begin(IsoChunk chunk,int level){Entry e=descriptor(chunk,level);Packet p=new Packet(e,false,true);QUEUED.get().push(p);if(e!=null)SpriteRenderer.instance.drawGeneric(p);}
+    public static void begin(IsoChunk chunk,int level){begin(descriptor(chunk,level));}
+    private static void begin(Entry e){Packet p=new Packet(e,false,true);QUEUED.get().push(p);if(e!=null)SpriteRenderer.instance.drawGeneric(p);}
     public static void end(){Packet p=QUEUED.get().pop();if(p.entry!=null)SpriteRenderer.instance.drawGeneric(new Finish());}
-    public static void snow(FBORenderSnow snow,IsoChunk chunk,int level){begin(chunk,level);try{snow.RenderSnow(chunk,level);}finally{end();}}
+    public static void snow(FBORenderSnow snow,IsoChunk chunk,int level){
+        Entry e=descriptor(chunk,level);int originalSize=IsoCell.SolidFloor.size();begin(e);
+        try{
+            // Late shore floors are absent from SolidFloor. Let native RenderSnow
+            // select their snow/shore atlas shapes before capturing that same draw.
+            if(e!=null&&e.owner.get().chunk==chunk){
+                var levels=chunk.getRenderLevels(IsoCamera.frameState.playerIndex);
+                var late=levels.getCachedSquares_TranslucentFloor(0);
+                for(IsoGridSquare square:levels.getCachedSquares_WaterShore(0))
+                    if(late.contains(square)&&!IsoCell.SolidFloor.contains(square))IsoCell.SolidFloor.add(square);
+            }
+            snow.RenderSnow(chunk,level);
+        }finally{
+            while(IsoCell.SolidFloor.size()>originalSize)IsoCell.SolidFloor.remove(IsoCell.SolidFloor.size()-1);
+            end();
+        }
+    }
     public static int texture(FBORenderChunk chunk){Entry e=chunk==null||chunk.depth==null?null:ENTRIES.get(chunk.depth.getID());return e!=null&&e.matches(chunk)?e.texture:0;}
     public static void coverBlend(){if(!CAPTURE.isEmpty()&&CAPTURE.peek().attached)GL40.glBlendFuncSeparatei(SLOT,GL11.GL_ONE,GL11.GL_ONE_MINUS_SRC_ALPHA,GL11.GL_ONE,GL11.GL_ONE_MINUS_SRC_ALPHA);}
     public static void reset(){SpriteRenderer.instance.drawGeneric(new TextureDraw.GenericDrawer(){@Override public void render(){for(Entry e:ENTRIES.values())GL11.glDeleteTextures(e.texture);ENTRIES.clear();}});}

@@ -50,16 +50,20 @@ public final class SourceHistory {
             try(lock){
                 SortedMap<String,Path> files=new TreeMap<>();
                 for(Path path:payload.classes.values())files.put(relative(payload.root,path),path);
+                // Runtime media may already point at generated exclusion/cache files; retain original bytes only.
                 Path mediaRoot=payload.root.resolve("media");
                 if(Files.isDirectory(mediaRoot))try(var media=Files.walk(mediaRoot)){
-                    for(Path path:media.filter(Files::isRegularFile).toList())files.put(relative(payload.root,path),path);
+                    for(Path path:media.filter(Files::isRegularFile).toList()){
+                        String name=relative(payload.root,path);if(Payload.runtimeFile(name))files.put(name,path);
+                    }
                 }
                 for(Path path:payload.resources.values())files.put(relative(payload.root,path),path);
                 Path manifest=payload.root.resolve("pzopt-files.txt");
                 if(Files.isRegularFile(manifest)){
                     files.put("pzopt-files.txt",manifest);
                     for(String line:Files.readAllLines(manifest))if(!line.isBlank()&&!line.startsWith("#")){
-                        Path file=member(payload.root,line);files.put(relative(payload.root,file),file);
+                        Path file=member(payload.root,line);
+                        if(Payload.runtimeFile(payload.root.relativize(file).toString().replace('\\','/')))files.put(relative(payload.root,file),file);
                     }
                 }
                 Path receipt=payload.root.resolve("pzoptpreloader-release.properties");if(Files.isRegularFile(receipt))files.put(receipt.getFileName().toString(),receipt);

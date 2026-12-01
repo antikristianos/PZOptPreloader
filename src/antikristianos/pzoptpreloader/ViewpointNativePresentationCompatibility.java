@@ -12,7 +12,7 @@ public final class ViewpointNativePresentationCompatibility {
     public static void selectionReset(){viewEnabled=null;}
     public static synchronized void afterJavaMods(){
         if(viewEnabled!=null||failed||!ViewpointAnimationCompatibility.selected()
-            ||!NativeSource.NEXT_COMMIT.equals(NativeSource.sourceCommit(RuntimeState.payload)))return;
+            ||!NativeSource.currentFeatures(RuntimeState.payload))return;
         try{
             String name="viewpoint/core/View";
             try(InputStream in=ViewpointNativePresentationCompatibility.class.getClassLoader().getResourceAsStream(name+".class")){

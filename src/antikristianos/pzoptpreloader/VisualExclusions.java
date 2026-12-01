@@ -107,6 +107,7 @@ public final class VisualExclusions {
         } finally { GL20.glDeleteShader(shader); }
     }
     public static void prepareMedia(Payload payload, Path cache) throws IOException {
+        if(NativeSource.retainLighting(payload))return;
         payload.media.entrySet().removeIf(entry -> excludedMedia(entry.getKey()));
         String key = "media/lua/client/pzopt/pzopt_optimizations_options.lua";
         Path options = payload.media.get(key);
