@@ -20,7 +20,8 @@ public final class StartupScreens {
     }
     public static byte[] patch(String name,byte[] bytes)throws IOException{
         if(!name.equals(WINDOW))return bytes;
-        if(!"bc3409d0d7b6f57435030078469ce206cb281fc2d150216337d360ace54be742".equals(Compatibility.methods(bytes).get("init()V")))throw new IOException("Startup warning boundary changed");
+        String actual=Compatibility.methods(bytes).get("init()V"),expected="bc3409d0d7b6f57435030078469ce206cb281fc2d150216337d360ace54be742";
+        if(!expected.equals(actual)&&!NativeSource.rc1RepairPin(expected,actual))throw new IOException("Startup warning boundary changed");
         ClassReader reader=new ClassReader(bytes);ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);int[] calls={0};
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
             @Override public MethodVisitor visitMethod(int access,String method,String descriptor,String signature,String[] exceptions){

@@ -37,7 +37,8 @@ public final class PeekIntegration {
         List<String> loaded=ZomboidFileSystem.instance.getModIDs();
         Set<String> ids=zombie.core.Core.optionModsEnabled && loaded!=null?Set.copyOf(loaded):Set.of();
         ViewpointAnimationCompatibility.captureFinalMods(ids);
-        selected=ids.contains("PeekAView");
+        selected=ids.contains("PeekAView")
+            || Rc1Compatibility.REVISION.equals(Compatibility.runtimeRevision()) && ids.contains("PAV-TempFix");
         stairs=ids.contains("Staircast") || ids.contains("StaircastRP");
         if(ids.contains("PZPeek") || ids.contains("PZPeek_WIP")) {
             selected=false;status="inactive: standalone PZPeek belongs to B42.21";

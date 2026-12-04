@@ -17,6 +17,8 @@ public final class ViewpointPresentationCompatibility {
     private static boolean lifted;
     private static long soundEpoch;
     private ViewpointPresentationCompatibility() { }
+    public static String prototypeFilename(se.krka.kahlua.vm.Prototype prototype){return prototype.origin==null?null:prototype.origin.filename();}
+    public static String prototypeFile(se.krka.kahlua.vm.Prototype prototype){return prototype.origin==null?null:prototype.origin.file();}
     public static synchronized void afterJavaMods() {
         if(installed||failed||!ViewpointAnimationCompatibility.selected())return;
         try {

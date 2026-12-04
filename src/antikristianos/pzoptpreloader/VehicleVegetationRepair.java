@@ -25,7 +25,8 @@ public final class VehicleVegetationRepair {
         if(hits[0]!=1)throw new IOException("Vehicle vegetation/cache shape differs");return writer.toByteArray();
     }
     private static byte[] sprite(byte[] bytes)throws IOException{
-        if(!DRAW_PINS.contains(Compatibility.methods(bytes).get(DRAW+DRAW_DESC)))throw new IOException("Unreviewed vehicle vegetation sprite depth boundary");
+        String actual=Compatibility.methods(bytes).get(DRAW+DRAW_DESC);
+        if(!DRAW_PINS.contains(actual)&&DRAW_PINS.stream().noneMatch(pin->NativeSource.rc1RepairPin(pin,actual)))throw new IOException("Unreviewed vehicle vegetation sprite depth boundary");
         ClassReader reader=new ClassReader(bytes);ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);int[] hits={0};
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){@Override public MethodVisitor visitMethod(int a,String n,String d,String s,String[] e){
             MethodVisitor out=super.visitMethod(a,n,d,s,e);if(!n.equals(DRAW)||!d.equals(DRAW_DESC))return out;

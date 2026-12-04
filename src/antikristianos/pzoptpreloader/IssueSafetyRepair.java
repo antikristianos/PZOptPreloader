@@ -20,7 +20,7 @@ public final class IssueSafetyRepair {
     public static byte[] patch(String name,byte[] bytes)throws IOException {
         var pins=PINS.get(name);if(pins==null)return bytes;
         var actual=Compatibility.methods(bytes);
-        for(var pin:pins.entrySet())if(!pin.getValue().equals(actual.get(pin.getKey())))
+        for(var pin:pins.entrySet())if(!pin.getValue().equals(actual.get(pin.getKey()))&&!NativeSource.rc1RepairPin(pin.getValue(),actual.get(pin.getKey())))
             throw new IOException("Unsupported issue safety boundary: "+name+"."+pin.getKey());
         ClassReader reader=new ClassReader(bytes);
         if(!name.equals(reader.getClassName()))throw new IOException("Issue safety class identity: "+name);

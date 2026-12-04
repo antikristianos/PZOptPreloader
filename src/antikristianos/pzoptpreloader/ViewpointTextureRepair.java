@@ -17,7 +17,8 @@ public final class ViewpointTextureRepair {
     public static byte[] patch(String name,byte[] bytes)throws IOException {
         if(!NATIVE.equals(name))return bytes;
         var methods=Compatibility.methods(bytes);
-        if(!NATIVE.equals(new ClassReader(bytes).getClassName())||!"df5c6ba564c5d4154fbecf742a83488a7554829898f6968b1dde1d0edcda1c34".equals(methods.get("initModel(Lzombie/core/skinnedmodel/ModelManager$ModelSlot;)V"))||!"ba9734f52e403a32f69d4e978ad29582b7961d1efbe5ac04cda0e83497fd55e5".equals(methods.get("checkReady()Z")))throw new IOException("Unsupported native Viewpoint texture readiness boundary");
+        String init=methods.get("initModel(Lzombie/core/skinnedmodel/ModelManager$ModelSlot;)V"),expected="df5c6ba564c5d4154fbecf742a83488a7554829898f6968b1dde1d0edcda1c34";
+        if(!NATIVE.equals(new ClassReader(bytes).getClassName())||!expected.equals(init)&&!NativeSource.rc1RepairPin(expected,init)||!"ba9734f52e403a32f69d4e978ad29582b7961d1efbe5ac04cda0e83497fd55e5".equals(methods.get("checkReady()Z")))throw new IOException("Unsupported native Viewpoint texture readiness boundary");
         ClassReader reader=new ClassReader(bytes);ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);int[] sites={0};
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
             @Override public MethodVisitor visitMethod(int access,String method,String descriptor,String signature,String[] exceptions){

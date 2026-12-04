@@ -16,6 +16,7 @@ public final class ViewpointFrameRepair {
     public static boolean resourceMatches(String name,byte[] bytes){
         String hash=Compatibility.hash(bytes);
         if(hash.equals(RESOURCES.get(name))||hash.equals(EMITTED_RESOURCES.get(name)))return true;
+        if(Rc1Compatibility.supports(RuntimeState.payload,Compatibility.runtimeRevision())&&NativeSource.frameResource(RuntimeState.payload,name,hash))return true;
         return DARKNESS.equals(name)&&NativeSource.is(RuntimeState.payload)&&(
             NativeSource.NEXT_COMMIT.equals(NativeSource.sourceCommit(RuntimeState.payload))
             &&(hash.equals("8200cb7f0df67f8d9dff6cfc04c47d3d24a4d5c8bcf87853384a6f7adf18f6e5")||hash.equals("e63dbb6fda2d0d02743f17861ce5a16e6125c8d6e220eb7c95581131fd69abe5"))

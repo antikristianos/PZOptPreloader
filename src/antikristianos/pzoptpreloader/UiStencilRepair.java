@@ -20,7 +20,7 @@ public final class UiStencilRepair {
         REC,Map.of("<init>()V","620ee1194cd0c1ab7bec6a10006874f63fe7ed2236fd5631625d29fb21909b0e"));
     private UiStencilRepair() { }
     public static boolean enabled(String revision,boolean newest,boolean server) {
-        return HotfixCompatibility.REVISION_2.equals(revision)&&newest&&!server;
+        return (HotfixCompatibility.REVISION_2.equals(revision)||Rc1Compatibility.REVISION.equals(revision))&&newest&&!server;
     }
     public static byte[] patch(String name,byte[] bytes)throws IOException {
         Map<String,String> pins=PINS.get(name); if(pins==null)return bytes;

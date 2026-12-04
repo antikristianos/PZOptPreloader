@@ -114,6 +114,7 @@ public final class Installer {
 
     static boolean reviewed(String revision,String sourceRevision,String commit){
         if(commit==null||commit.isBlank())return false;
+        if(Rc1Compatibility.REVISION.equals(revision))return NativeSource.REVISION.equals(sourceRevision)&&commit.matches("52286a9f[a-fA-F0-9]{0,32}");
         boolean legacy=commit.matches("(?:d1bbdcf[a-fA-F0-9]{0,33}|154126d0[a-fA-F0-9]{0,32})");
         return Compatibility.LEGACY.equals(sourceRevision)&&legacy
                 &&(Compatibility.LEGACY.equals(revision)||Compatibility.isCurrent(revision))
@@ -145,12 +146,14 @@ public final class Installer {
                         String name=asset.optString("name");
                         boolean nativeAsset=expected.equals(name);
                         String releaseTag=release.optString("tag_name","");
-                        boolean knownLegacy=Compatibility.isCurrent(revision)&&legacy.equals(name)
+                        boolean knownLegacy=!Rc1Compatibility.REVISION.equals(revision)&&Compatibility.isCurrent(revision)&&legacy.equals(name)
                             && releaseTag.matches(".*-(?:d1bbdcf[a-fA-F0-9]{0,33}|154126d0[a-fA-F0-9]{0,32})$");
-                        if(!nativeAsset&&!knownLegacy)continue;
                         var commitSuffix=java.util.regex.Pattern.compile("-([a-fA-F0-9]{7,40})$").matcher(releaseTag);
                         String sourceCommit=commitSuffix.find()?commitSuffix.group(1).toLowerCase(Locale.ROOT):"";
-                        boolean compatibleAsset=reviewed(revision,nativeAsset?revision:Compatibility.LEGACY,sourceCommit);
+                        boolean rc1Port=Rc1Compatibility.REVISION.equals(revision)&&name.equals("pzopt-"+NativeSource.REVISION+"-classes.zip")&&reviewed(revision,NativeSource.REVISION,sourceCommit);
+                        if(!nativeAsset&&!knownLegacy&&!rc1Port)continue;
+                        String sourceRevision=nativeAsset?revision:rc1Port?NativeSource.REVISION:Compatibility.LEGACY;
+                        boolean compatibleAsset=reviewed(revision,sourceRevision,sourceCommit);
                         try {
                         URI uri = URI.create(asset.getString("browser_download_url"));
                         if (!"https".equals(uri.getScheme()) || !"github.com".equals(uri.getHost())
@@ -167,7 +170,7 @@ public final class Installer {
                         String published = release.optString("published_at", "");
                         long epoch = published.isBlank() ? 0 : Instant.parse(published).getEpochSecond();
                         Release selected=new Release(uri,digest.substring(7).toLowerCase(Locale.ROOT),size,tag,commit,epoch);
-                        if(reviewed(revision,nativeAsset?revision:Compatibility.LEGACY,commit))compatible=newest(compatible,selected);
+                        if(reviewed(revision,sourceRevision,commit))compatible=newest(compatible,selected);
                         else if(nativeAsset)unverified=newest(unverified,selected);
                         } catch(IOException|RuntimeException invalid) {
                             if(compatibleAsset)throw invalid;

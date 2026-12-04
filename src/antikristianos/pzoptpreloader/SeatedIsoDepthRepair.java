@@ -9,7 +9,8 @@ public final class SeatedIsoDepthRepair {
     private SeatedIsoDepthRepair(){ }
     public static byte[] patch(String name,byte[] bytes)throws IOException{
         if(!TARGET.equals(name))return bytes;
-        if(!"df5c6ba564c5d4154fbecf742a83488a7554829898f6968b1dde1d0edcda1c34".equals(Compatibility.methods(bytes).get("initModel(Lzombie/core/skinnedmodel/ModelManager$ModelSlot;)V")))throw new IOException("Unreviewed ISO model snapshot height reader");
+        String actual=Compatibility.methods(bytes).get("initModel(Lzombie/core/skinnedmodel/ModelManager$ModelSlot;)V"),expected="df5c6ba564c5d4154fbecf742a83488a7554829898f6968b1dde1d0edcda1c34";
+        if(!expected.equals(actual)&&!NativeSource.rc1RepairPin(expected,actual))throw new IOException("Unreviewed ISO model snapshot height reader");
         ClassReader reader=new ClassReader(bytes);ClassWriter writer=new ClassWriter(reader,0);int[] reads={0};
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
             @Override public MethodVisitor visitMethod(int access,String method,String descriptor,String signature,String[] exceptions){

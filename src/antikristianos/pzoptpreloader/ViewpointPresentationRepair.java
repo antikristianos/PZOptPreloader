@@ -25,7 +25,8 @@ public final class ViewpointPresentationRepair {
         try(InputStream in=ViewpointPresentationRepair.class.getClassLoader().getResourceAsStream(name+".class")){
             if(in==null)throw new IOException("Missing original presentation resource");byte[] original=in.readAllBytes();if(!RESOURCES.get(name).equals(Compatibility.hash(original))||!Compatibility.methods(original).equals(Compatibility.methods(bytes)))throw new IOException("Changed presentation methods: "+name);
         }
-        int[] sites={0,0};ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
+        boolean origin=Rc1Compatibility.supports(RuntimeState.payload,Compatibility.runtimeRevision());
+        int[] sites={0,0,0};ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){@Override public MethodVisitor visitMethod(int a,String n,String d,String s,String[] e){return new MethodVisitor(Opcodes.ASM9,super.visitMethod(a,n,d,s,e)){
             private void call(String method,String desc){super.visitMethodInsn(Opcodes.INVOKESTATIC,HELPER,method,desc,false);}
             private void consumers(){super.visitFieldInsn(Opcodes.GETSTATIC,"viewpoint/core/View","enabled","Z");super.visitFieldInsn(Opcodes.GETSTATIC,"viewpoint/platform/Scopes","recording","Z");}
@@ -52,8 +53,14 @@ public final class ViewpointPresentationRepair {
                     sites[0]++;super.visitInsn(Opcodes.DUP);super.visitVarInsn(Opcodes.ALOAD,0);super.visitFieldInsn(Opcodes.GETSTATIC,SOUND,"raised","Z");super.visitFieldInsn(Opcodes.GETSTATIC,"zombie/network/GameServer","server","Z");call("soundStart","(Ljava/lang/Object;Lfmod/fmod/FMODSoundEmitter;ZZ)Z");Label original=new Label();super.visitJumpInsn(Opcodes.IFNE,original);super.visitInsn(Opcodes.POP);super.visitInsn(Opcodes.RETURN);super.visitLabel(original);super.visitFrame(Opcodes.F_SAME1,0,null,1,new Object[]{"viewpoint/render/FarRelief$Lift"});
                 }
             }
+            @Override public void visitFieldInsn(int op,String owner,String field,String desc){
+                if(origin&&name.equals(LUA)&&n.equals("where")&&d.equals("(Lse/krka/kahlua/vm/Prototype;)Ljava/lang/String;")&&op==Opcodes.GETFIELD&&owner.equals("se/krka/kahlua/vm/Prototype")&&desc.equals("Ljava/lang/String;")&&(field.equals("filename")||field.equals("file"))){
+                    sites[2]++;call(field.equals("filename")?"prototypeFilename":"prototypeFile","(Lse/krka/kahlua/vm/Prototype;)Ljava/lang/String;");return;
+                }
+                super.visitFieldInsn(op,owner,field,desc);
+            }
             @Override public void visitInsn(int op){if(name.equals(SOUND)&&n.equals("ticked")&&op==Opcodes.RETURN){sites[1]++;super.visitVarInsn(Opcodes.ALOAD,0);call("soundEnd","(Lfmod/fmod/FMODSoundEmitter;)V");}super.visitInsn(op);}
         };}},0);
-        int count=switch(name){case MAIN->2;case TICK->4;case LUA->5;default->1;};if(sites[0]!=count||name.equals(SOUND)&&sites[1]!=2)throw new IOException("Presentation boundary differs: "+name+Arrays.toString(sites));return writer.toByteArray();
+        int count=switch(name){case MAIN->2;case TICK->4;case LUA->5;default->1;};if(sites[0]!=count||name.equals(SOUND)&&sites[1]!=2||sites[2]!=(origin&&name.equals(LUA)?3:0))throw new IOException("Presentation boundary differs: "+name+Arrays.toString(sites));return writer.toByteArray();
     }
 }
