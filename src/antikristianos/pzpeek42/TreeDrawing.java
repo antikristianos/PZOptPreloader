@@ -21,7 +21,7 @@ public final class TreeDrawing {
         catch(Exception error){throw new ExceptionInInitializerError(error);}
         VarHandle cached=null;
         try{cached=MethodHandles.publicLookup().findStaticVarHandle(PerformanceSettings.class,"fboRenderChunk",boolean.class);}
-        catch(NoSuchFieldException absent){if(!antikristianos.pzoptpreloader.Rc1Compatibility.REVISION.equals(antikristianos.pzoptpreloader.Compatibility.runtimeRevision()))throw new ExceptionInInitializerError(absent);}
+        catch(NoSuchFieldException absent){if(!antikristianos.pzoptpreloader.Rc1Compatibility.supportsRevision(antikristianos.pzoptpreloader.Compatibility.runtimeRevision()))throw new ExceptionInInitializerError(absent);}
         catch(IllegalAccessException error){throw new ExceptionInInitializerError(error);}
         CACHED_TILES=cached;
     }

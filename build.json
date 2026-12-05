@@ -92,8 +92,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/Compatibility.class",
-      "Size": 14528,
-      "Sha256": "57C04A6C89E2EB2CA51E7AB9E60500B6AA70A946A285CCC340F5D1455CDF92D1"
+      "Size": 14627,
+      "Sha256": "E0169BDAA548718CAC12B4FFCEF7F79D93145786D6B76887812C05D911550A85"
     },
     {
       "Path": "antikristianos/pzoptpreloader/DeferredLuaArguments.class",
@@ -317,8 +317,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/Installer.class",
-      "Size": 26134,
-      "Sha256": "79B08C63D20EFA42D5C62E307A295DB228488B6AFB3E039E1C44AAFAB9B52342"
+      "Size": 26138,
+      "Sha256": "82646DB31F45FDC88698B037FE11A738EB519693D8EDC825696A15204B1D0E4C"
     },
     {
       "Path": "antikristianos/pzoptpreloader/IssueSafetyRepair$1$1.class",
@@ -437,8 +437,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeSource.class",
-      "Size": 9235,
-      "Sha256": "F84DFE129B147944F16604BA86A59FE0F3BBC4298E06D73041723B1BDDA241A2"
+      "Size": 9276,
+      "Sha256": "824C2A0A0CD89C3A28D0BD7666D906333C803DB5723F3D1430844C17E052B572"
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeVehicleCharacters.class",
@@ -593,7 +593,7 @@
     {
       "Path": "antikristianos/pzoptpreloader/PatchHooks$MountLua.class",
       "Size": 1322,
-      "Sha256": "164ECC2BB872130E6C1E2871759D50E0C6D46CF1F45120E005B6CC7E6D4D7A10"
+      "Sha256": "53A30E95F849EBA702A351B87397206F2DA51984EE18BE1FEAE63AF9D0D8DD77"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PatchHooks$MountMedia.class",
@@ -603,7 +603,12 @@
     {
       "Path": "antikristianos/pzoptpreloader/PatchHooks$PayloadLuaChecksum.class",
       "Size": 1058,
-      "Sha256": "DD52DAE55D3E013DA25F560C80C063ABDD395B608195F8116410078CDB57D026"
+      "Sha256": "1870AF4386FF2F2C7F6D703D058F15E19B1C920C8CF1E1C5676D7E108AA43402"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/PatchHooks$PayloadMediaPrefix.class",
+      "Size": 1031,
+      "Sha256": "B3E0E4337DADD557A3A8A8B0A4FA62D46C7AE84846340EC97C5F5178E99C7E41"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PatchHooks$VehicleLookEntry.class",
@@ -612,8 +617,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/PatchHooks.class",
-      "Size": 613,
-      "Sha256": "98A7F03EFC8276667E6138B13B5CFCDB5C02C695E4358AF3A4D2B41DCEB7856E"
+      "Size": 709,
+      "Sha256": "BAD5865334FC1CA71EE993E615D07D9EC17DD7C02DD28FB2239FF1E9BE555ECC"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PatchHumanVisualScratch$BuildLocations.class",
@@ -722,8 +727,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/PeekIntegration.class",
-      "Size": 8102,
-      "Sha256": "8FFA25EA44FEDAA3EDFC7E9B1C119CB22921A8B900BFAE1A3F563BC468E9C714"
+      "Size": 8137,
+      "Sha256": "92C32724CBDE394E373C1014C6EDBE0DF5A04974247B29652EA592A0F4F3DAE8"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PeekNativeApi$1$1.class",
@@ -977,8 +982,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/Rc1Compatibility.class",
-      "Size": 4362,
-      "Sha256": "90811D306B0E1DB5E5FD7BC14BB2A5329B137A2F6AAEEC6585777A066B4E1F4E"
+      "Size": 6838,
+      "Sha256": "7BAFE6E9B813287692F8DBDFFEE134E69C9A6D87AE03540DC463F8A4CB0310D8"
     },
     {
       "Path": "antikristianos/pzoptpreloader/RepairProfiles.class",
@@ -986,9 +991,14 @@
       "Sha256": "6CA24CA34D998F3F1676B80ED3FCDDA25C8C4D468DA2BF56564864866CCF7AF0"
     },
     {
+      "Path": "antikristianos/pzoptpreloader/Resources$MediaMount.class",
+      "Size": 1810,
+      "Sha256": "7B20CC67E4194192C682379DEF174D25E6A7B7DE2E6C05AF9788840B532CBD0B"
+    },
+    {
       "Path": "antikristianos/pzoptpreloader/Resources.class",
-      "Size": 3726,
-      "Sha256": "4843D683D54C53659CBE9A40CA50995E3D2A1ACC2E98AC31707DA2BEB9317720"
+      "Size": 4487,
+      "Sha256": "4A55804B5E5E3DCB12ED1745690E0C3B07F0629D3E19781556ADDAC1E0927922"
     },
     {
       "Path": "antikristianos/pzoptpreloader/RuntimeState$1$1.class",
@@ -1687,8 +1697,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/UiStencilRepair.class",
-      "Size": 5023,
-      "Sha256": "D15C6AF15578537D28584BA660CEC0D09E452CEB0F40CC54B35C6E7FC9AA9A32"
+      "Size": 5058,
+      "Sha256": "20C62E20CAF8BB516D44B1C38A4C5356485D5F670B99971B663C63C610DE2FAB"
     },
     {
       "Path": "antikristianos/pzoptpreloader/UiStencilReplay$Owner.class",
@@ -2777,8 +2787,8 @@
     },
     {
       "Path": "antikristianos/pzpeek42/TreeDrawing.class",
-      "Size": 3548,
-      "Sha256": "DE91537120A799A15CF8391B793D060D91ADE64CFEDE01854C4E8A05A1D79A25"
+      "Size": 3518,
+      "Sha256": "69B2B71C93825CD6C82BEC0A002E67B4A161E454A7C91A3E4889B625E4C3E9B4"
     },
     {
       "Path": "antikristianos/pzpeek42/TreeGeometry$Bounds.class",
@@ -2884,8 +2894,8 @@
   "Dependencies": [
     {
       "Path": "projectzomboid.jar",
-      "Size": 68768809,
-      "Sha256": "08BCBEFE2C0E1B6EF7993571593D8A8C389A0F9DB0765F9D1E3A61DF9BF49EE9"
+      "Size": 68772781,
+      "Sha256": "99E9D7C5F055CA66DE6BDF8D415734B2DFA9B436FD17762DFD02763F3B5B98FC"
     },
     {
       "Path": "ZombieBuddy.jar",

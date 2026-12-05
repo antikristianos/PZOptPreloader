@@ -114,7 +114,7 @@ public final class Installer {
 
     static boolean reviewed(String revision,String sourceRevision,String commit){
         if(commit==null||commit.isBlank())return false;
-        if(Rc1Compatibility.REVISION.equals(revision))return NativeSource.REVISION.equals(sourceRevision)&&commit.matches("52286a9f[a-fA-F0-9]{0,32}");
+        if(Rc1Compatibility.supportsRevision(revision))return NativeSource.REVISION.equals(sourceRevision)&&commit.matches("52286a9f[a-fA-F0-9]{0,32}");
         boolean legacy=commit.matches("(?:d1bbdcf[a-fA-F0-9]{0,33}|154126d0[a-fA-F0-9]{0,32})");
         return Compatibility.LEGACY.equals(sourceRevision)&&legacy
                 &&(Compatibility.LEGACY.equals(revision)||Compatibility.isCurrent(revision))
@@ -146,11 +146,11 @@ public final class Installer {
                         String name=asset.optString("name");
                         boolean nativeAsset=expected.equals(name);
                         String releaseTag=release.optString("tag_name","");
-                        boolean knownLegacy=!Rc1Compatibility.REVISION.equals(revision)&&Compatibility.isCurrent(revision)&&legacy.equals(name)
+                        boolean knownLegacy=!Rc1Compatibility.supportsRevision(revision)&&Compatibility.isCurrent(revision)&&legacy.equals(name)
                             && releaseTag.matches(".*-(?:d1bbdcf[a-fA-F0-9]{0,33}|154126d0[a-fA-F0-9]{0,32})$");
                         var commitSuffix=java.util.regex.Pattern.compile("-([a-fA-F0-9]{7,40})$").matcher(releaseTag);
                         String sourceCommit=commitSuffix.find()?commitSuffix.group(1).toLowerCase(Locale.ROOT):"";
-                        boolean rc1Port=Rc1Compatibility.REVISION.equals(revision)&&name.equals("pzopt-"+NativeSource.REVISION+"-classes.zip")&&reviewed(revision,NativeSource.REVISION,sourceCommit);
+                        boolean rc1Port=Rc1Compatibility.supportsRevision(revision)&&name.equals("pzopt-"+NativeSource.REVISION+"-classes.zip")&&reviewed(revision,NativeSource.REVISION,sourceCommit);
                         if(!nativeAsset&&!knownLegacy&&!rc1Port)continue;
                         String sourceRevision=nativeAsset?revision:rc1Port?NativeSource.REVISION:Compatibility.LEGACY;
                         boolean compatibleAsset=reviewed(revision,sourceRevision,sourceCommit);
