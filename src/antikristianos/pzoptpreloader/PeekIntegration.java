@@ -47,9 +47,12 @@ public final class PeekIntegration {
     }
     public static synchronized void afterJavaMods() {
         if(!supported())return;
+        HumanVisualScratch.afterJavaMods();
         // First activation may install this lifecycle hook inside the already running loadMods call.
         // Lua initialization is the next final-list event, not a polling/retry loop.
         if(!ready)captureFinalMods();
+        if(ViewpointTempFixCompatibility.completeSelection())captureFinalMods();
+        ViewpointTickCompatibility.afterJavaMods();
         ViewpointFrameCompatibility.afterJavaMods();
         ViewpointNativePresentationCompatibility.afterJavaMods();
         ViewpointTextureCompatibility.afterJavaMods();

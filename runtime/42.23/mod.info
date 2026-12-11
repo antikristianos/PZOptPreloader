@@ -1,6 +1,6 @@
 name=[B42] PZ Optimization Preloader (WIP)
 id=PZOptPreloader_WIP
-modversion=1.13.2
+modversion=1.13.3
 description=Loads the reviewed original PZO 52286a9f on Build 42.23 through ZombieBuddy. Retains its optimizations, original Lighting options and the Preloader repairs. Keep PZ_Optimization disabled and restart the game fully after changes.
 author=Antikristianos
 icon=../common/icon.png

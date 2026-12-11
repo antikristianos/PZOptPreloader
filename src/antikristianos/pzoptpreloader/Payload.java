@@ -155,6 +155,8 @@ public final class Payload {
         byte[] source=baseClassBytes(name);
         if(source==null)throw new IOException("Missing prepared definition: "+name);
         if(!server&&NativeSource.is(this))source=IssueSafetyRepair.patch(name,source);
+        if(!server&&NativeSource.retainLighting(this)&&Rc1Compatibility.hasRc2Apis(Compatibility.runtimeRevision()))
+            source=RippleWorkerRepair.patch(name,source);
         if(!server&&NativeSource.is(this))source=ViewpointAnimationRepair.patch(name,source);
         if(!server&&NativeSource.is(this))source=ViewpointSkeletonRepair.patch(name,source);
         if(!server&&NativeSource.is(this))source=ViewpointTextureRepair.patch(name,source);
@@ -166,6 +168,7 @@ public final class Payload {
         if(server)return bytes;
         if(shoreLighting)bytes=StartupScreens.patch(name,bytes);
         if(shoreLighting)bytes=PhysicalShadowSources.patch(name,ShoreCloudRepair.patch(name,StandingObjectCutaway.patch(name,SchedulerProgressRepair.patch(name,ShoreWeatherRepair.patch(name,bytes)))));
+        if(shoreLighting&&ShoreBloodRepair.applies(this))bytes=ShoreBloodRepair.patch(name,bytes);
         if(shoreLighting)bytes=PuddleFootprintRepair.patch(name,PuddleMatrixRepair.patch(name,WallReflectionRepair.patch(name,ShoreReceiverRepair.patch(name,TextureSamplingRepair.patch(name,ShoreFloorRepair.patch(name,bytes,NativeSource.is(this)))))));
         if(shoreLighting)bytes=StandingObjectCutaway.depthScope(name,bytes);
         if(shoreLighting)bytes=BushGroundCoverage.patch(name,bytes);

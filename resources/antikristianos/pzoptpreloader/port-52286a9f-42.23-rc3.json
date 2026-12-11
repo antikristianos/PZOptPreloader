@@ -1,0 +1,57 @@
+{
+    "writerFingerprint":  "bc09a317438326703d38f71579dd1ce134d29e04b782cb36582318cb8f1134fb",
+    "targetGameSha256":  "f795b127496e2c5800909a72aecd48f732d5f40cb0ed5246b03d32fdc31a16e7",
+    "targetRevision":  "b8cff4ac49",
+    "inputs":  [
+                   {
+                       "input":  "g:zombie/GameWindow",
+                       "rc3":  "96b23027e1959d92a71ab8cc6e5510a1746664b9453030c0a8461264ae0bd336",
+                       "previous":  "9669f9cc8964c11f8e849d4e126f3d6e066f454636a699c6cd02962348260cad"
+                   },
+                   {
+                       "input":  "g:zombie/GameWindow$OSValidator",
+                       "rc3":  "0e1038eac827658e2da474ca137df49da7f0662e1cbcd4d938b206fd41ad2387",
+                       "previous":  "d1007903844b6d18fec5b08f25ebe43225d06642c9547023b7da93446e4e9982"
+                   },
+                   {
+                       "input":  "g:zombie/GameWindow$StringUTF",
+                       "rc3":  "ff68ea179e50d66c37ef71f22779bfedc84846d5c2683f536e48f673af21b724",
+                       "previous":  "3e839a756437c703c9b949976a53ee3e85bca5a1e8684b14abcdfca56c4288ff"
+                   },
+                   {
+                       "input":  "g:zombie/GameWindow$TexturePack",
+                       "rc3":  "03d1cb0e87d38a9780a5776e41cd5541eafeb1568ccb96f173abd41a91b1a67a",
+                       "previous":  "6a2bd00a57cb2dbaff973c664a03997c650b77dbd145942e3c3c52df4c8cf731"
+                   },
+                   {
+                       "input":  "g:zombie/GameWindow$s_performance",
+                       "rc3":  "8cfb8a6f44bd27249e7a223beae92c4743efcf7f1079eb57ef0822214a8c251c",
+                       "previous":  "63f7059e67ba335772773ad67c1bbde9f5d7d12a5a33ce6935c223b9052dfdb3"
+                   },
+                   {
+                       "input":  "g:zombie/gameStates/MainScreenState",
+                       "rc3":  "1165c5fbdf4ed7331174e7b16623225a93bf338a40d77dca58805c7c506fcfc3",
+                       "previous":  "220e01a20142df5f7979228c4ca5681866a0115dee0e0467b4faaf7bb0a6abec"
+                   },
+                   {
+                       "input":  "g:zombie/iso/IsoPuddles",
+                       "rc3":  "e0d3840a07c47fd49773c394a612e50bf4cd310cb3c50727caa5f9e8460a7da4",
+                       "previous":  "371e72e0243a3e5c928a4edaf904f94aa5d5c081385fd45c16b1f1b8c53cbb2d"
+                   },
+                   {
+                       "input":  "g:zombie/iso/IsoPuddles$PuddlesFloat",
+                       "rc3":  "aa7718b096edc4d2258dab54eaa0f13d74e6d753b9099936ba71f11d87876396",
+                       "previous":  "00afafccc252ba6a8268ecbe06ff3e2d16f6f6c43bd8ad6655d29fafc8f5841b"
+                   },
+                   {
+                       "input":  "g:zombie/iso/IsoPuddles$RenderData",
+                       "rc3":  "2be51a6fb91f763c036649290029e0e3c0c65f8ce4975560156873f75090488e",
+                       "previous":  "219f8e6a1e10718b22cee8917eb9202918ef1743d11aec344e069e27f5b9d77f"
+                   },
+                   {
+                       "input":  "g:zombie/iso/IsoPuddles$RenderToChunkTexture",
+                       "rc3":  "928606691ea7a184760529a9aa26845459996ff771ca2e9ea1ee06f19675fcf5",
+                       "previous":  "f6b34636b2e5452654529c807e44e3d405aa03a87ebbabfcc95599ff186880c9"
+                   }
+               ]
+}

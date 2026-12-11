@@ -102,6 +102,10 @@ public final class Compatibility {
                 if(resource==null)throw new IOException("Input-reference adaptation rules missing");
                 JSONObject rules=rc1?Rc1Compatibility.rules(actual):new JSONObject(new String(resource.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8));
                 bytes=new PortRecipes(rc1?rules:HotfixCompatibility.recipes(rules,actual),bytes,game).apply();
+                if(rc1&&Rc1Compatibility.hasRc2Apis(actual)){
+                    String ground="pzopt/GroundState";
+                    bytes.put(ground,Rc1Compatibility.groundState(bytes.get(ground),actual));
+                }
                 if(!rc1)HotfixCompatibility.rebase(bytes,actual,game);
             }catch(RuntimeException error){throw new Payload.SourceUnavailable("incompatible","Full adaptation refused: "+error.getMessage());}
         }

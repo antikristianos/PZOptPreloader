@@ -105,6 +105,8 @@ public final class RuntimeState {
             : "client (" + (candidate.manualAdpPhysics()||!candidate.selected(StartupScreens.LOGO,false) ? candidate.targets.stream().filter(name -> candidate.selected(name,false)).count()+" selected" : "all "+payload.targets.size()) + " override families; " + eager.size() + " class definitions including nested)")
             + "; source=" + payload.root + "; commit=" + payload.build.getProperty("commit");
         System.out.println("[PZOptPreloader] " + status);
+        LifeStagesTextureCompatibility.install(instrumentation);
+        ViewpointSaveCompatibility.install(instrumentation);
         if(!server)try{SourceHistory.remember(candidate,actual);}catch(IOException error){System.err.println("[PZOptPreloader] original-source backup unavailable; existing snapshots retained: "+error);}
     }
 
