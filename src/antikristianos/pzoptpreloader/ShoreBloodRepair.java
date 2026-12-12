@@ -10,7 +10,7 @@ public final class ShoreBloodRepair {
     private static final String STATE="antikristianos/pzoptpreloader/ShoreWeatherState",SHADERS="antikristianos/pzoptpreloader/ShoreBloodShaders";
     private ShoreBloodRepair() { }
     public static boolean applies(Payload payload){
-        return NativeSource.retainLighting(payload)&&Rc1Compatibility.hasRc2Apis(Compatibility.runtimeRevision());
+        return NativeSource.retainLighting(payload)&&Build423Compatibility.supportsRevision(Compatibility.runtimeRevision());
     }
     public static byte[] patch(String name,byte[] bytes)throws IOException {
         if(!Set.of(CELL,GPU,WET).contains(name))return bytes;

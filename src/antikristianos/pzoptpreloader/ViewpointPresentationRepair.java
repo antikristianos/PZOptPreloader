@@ -25,7 +25,7 @@ public final class ViewpointPresentationRepair {
         try(InputStream in=ViewpointPresentationRepair.class.getClassLoader().getResourceAsStream(name+".class")){
             if(in==null)throw new IOException("Missing original presentation resource");byte[] original=in.readAllBytes();if(!RESOURCES.get(name).equals(Compatibility.hash(original))||!Compatibility.methods(original).equals(Compatibility.methods(bytes)))throw new IOException("Changed presentation methods: "+name);
         }
-        boolean origin=Rc1Compatibility.supports(RuntimeState.payload,Compatibility.runtimeRevision());
+        boolean origin=Build423Compatibility.supports(RuntimeState.payload,Compatibility.runtimeRevision());
         int[] sites={0,0,0};ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){@Override public MethodVisitor visitMethod(int a,String n,String d,String s,String[] e){return new MethodVisitor(Opcodes.ASM9,super.visitMethod(a,n,d,s,e)){
             private void call(String method,String desc){super.visitMethodInsn(Opcodes.INVOKESTATIC,HELPER,method,desc,false);}

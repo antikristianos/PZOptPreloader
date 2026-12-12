@@ -155,7 +155,7 @@ public final class Payload {
         byte[] source=baseClassBytes(name);
         if(source==null)throw new IOException("Missing prepared definition: "+name);
         if(!server&&NativeSource.is(this))source=IssueSafetyRepair.patch(name,source);
-        if(!server&&NativeSource.retainLighting(this)&&Rc1Compatibility.hasRc2Apis(Compatibility.runtimeRevision()))
+        if(!server&&NativeSource.retainLighting(this)&&Build423Compatibility.supportsRevision(Compatibility.runtimeRevision()))
             source=RippleWorkerRepair.patch(name,source);
         if(!server&&NativeSource.is(this))source=ViewpointAnimationRepair.patch(name,source);
         if(!server&&NativeSource.is(this))source=ViewpointSkeletonRepair.patch(name,source);
@@ -179,6 +179,8 @@ public final class Payload {
         if(NativeSource.is(this))bytes=SplitScreenPacketRepair.patch(name,bytes,NativeSource.sourceCommit(this));
         if(!server&&NativeSource.currentFeatures(this))bytes=NativeVehicleCharactersRepair.patch(name,bytes);
         if(NativeSource.is(this))bytes=SplitScreenHdrRepair.patch(name,bytes,NativeSource.sourceCommit(this));
+        if(SnowTrackTintRepair.targets(name)&&Build423Compatibility.supports(this,Compatibility.runtimeRevision()))
+            bytes=SnowTrackTintRepair.patch(name,bytes);
         return uiStencil?UiStencilRepair.patch(name,bytes):bytes;
         } finally {NativeSource.leave(previousNative);}
     }

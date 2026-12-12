@@ -20,7 +20,7 @@ public final class HumanVisualScratch {
     /** Recursive type loading can miss Buddy's initial target snapshot. Complete at its existing lifecycle. */
     public static synchronized void afterJavaMods(){
         if(completed||completing||refused||!Compatibility.developmentRuntime()
-            ||!java.util.Set.of(Rc1Compatibility.REVISION_3,Rc1Compatibility.REVISION_4).contains(Compatibility.runtimeRevision())
+            ||!Build423Compatibility.supportsGame()
             ||!NativeSource.LATEST_COMMIT.equals(NativeSource.sourceCommit(RuntimeState.payload)))return;
         completing=true;
         try(ZipFile game=new ZipFile(Compatibility.gameJar().toFile())){

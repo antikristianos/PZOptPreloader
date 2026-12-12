@@ -31,7 +31,7 @@ public final class NativeSource {
     public static boolean retainLighting(Payload p){return is(p)&&LATEST_COMMIT.equals(sourceCommit(p));}
     static boolean frameResource(Payload p,String name,String hash){
         if(!retainLighting(p))return false;
-        try{if(Rc1Compatibility.supports(p,Compatibility.runtimeRevision())&&Rc1Compatibility.frameResource(name,hash))return true;
+        try{if(Build423Compatibility.supports(p,Compatibility.runtimeRevision())&&Build423Compatibility.frameResource(name,hash))return true;
             var resources=profile(p).optJSONObject("frameResources");var values=resources==null?null:resources.optJSONArray(name);
             if(values!=null)for(Object value:values)if(hash.equals(value))return true;return false;
         }catch(IOException error){throw new IllegalStateException(error);}
@@ -53,18 +53,18 @@ public final class NativeSource {
         if(expected.length()!=p.classes.size())throw new IOException("Native source class inventory differs");
         for(var entry:p.classes.entrySet())if(!Compatibility.hash(Files.readAllBytes(entry.getValue())).equals(expected.optString(entry.getKey())))
             throw new IOException("Native source class changed: "+entry.getKey());
-        boolean rc1=Rc1Compatibility.supports(p,actual);if(rc1)Rc1Compatibility.profile(p,actual);
-        if(!Compatibility.hash(Files.readAllBytes(Compatibility.gameJar())).equals(rc1?Rc1Compatibility.gameSha256(actual):selected.getString("gameSha256")))throw new IOException("Native game identity differs");
+        boolean rc1=Build423Compatibility.supports(p,actual);if(rc1)Build423Compatibility.profile(p,actual);
+        if(!rc1&&!Compatibility.hash(Files.readAllBytes(Compatibility.gameJar())).equals(selected.getString("gameSha256")))throw new IOException("Native game identity differs");
     }
     public static boolean enter(Payload p){boolean previous=REPAIR.get();CONTEXT.get().push(new Context(p));REPAIR.set(is(p));return previous;}
     public static void leave(boolean previous){ArrayDeque<Context> contexts=CONTEXT.get();if(!contexts.isEmpty())contexts.pop();REPAIR.set(previous);}
     static boolean currentRepair(){return REPAIR.get();}
-    static boolean rc1Repair(){Context context=CONTEXT.get().peek();return REPAIR.get()&&context!=null&&Rc1Compatibility.supports(context.payload(),Compatibility.runtimeRevision());}
+    static boolean rc1Repair(){Context context=CONTEXT.get().peek();return REPAIR.get()&&context!=null&&Build423Compatibility.supports(context.payload(),Compatibility.runtimeRevision());}
     static boolean rc1RepairPin(String expected,String actual){return rc1Repair()&&repairPin(expected,actual);}
     public static boolean repairPin(String previous,String actual){
         if(!REPAIR.get()||actual==null)return false;
         try{Context context=CONTEXT.get().peek();Payload payload=context==null?RuntimeState.payload:context.payload();
-            if(Rc1Compatibility.supportsRevision(Compatibility.runtimeRevision()))return Rc1Compatibility.supports(payload,Compatibility.runtimeRevision())&&Rc1Compatibility.repairPin(previous,actual);
+            if(Build423Compatibility.supportsRevision(Compatibility.runtimeRevision()))return Build423Compatibility.supports(payload,Compatibility.runtimeRevision())&&Build423Compatibility.repairPin(previous,actual);
             return actual.equals(profile(payload).getJSONObject("repairAliases").optString(previous));}
         catch(IOException e){throw new IllegalStateException(e);}
     }

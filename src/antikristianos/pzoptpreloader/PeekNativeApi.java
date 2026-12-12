@@ -20,7 +20,7 @@ public final class PeekNativeApi {
     public static synchronized void install() throws Exception {
         if(installed)return;
         if(!Compatibility.currentGame())throw new IllegalStateException("Peek API adapter requires a verified game");
-        boolean rc1=Rc1Compatibility.supports(RuntimeState.payload,Compatibility.runtimeRevision());
+        boolean rc1=Build423Compatibility.supports(RuntimeState.payload,Compatibility.runtimeRevision());
         ClassLoader loader=PeekNativeApi.class.getClassLoader();
         URL resource=loader.getResource(PREFIX+"PeekAViewMod.class");
         if(resource==null || !(resource.openConnection() instanceof JarURLConnection connection))throw new IOException("Selected PeekAView JAR is unavailable");

@@ -14,7 +14,7 @@ public final class Compatibility {
     private static final String RUNTIME_REVISION=readRevision();
     private static String readRevision(){try{return String.valueOf(Class.forName("zombie.GitVersion").getField("REVISION").get(null));}catch(ReflectiveOperationException error){throw new ExceptionInInitializerError(error);}}
     public static String runtimeRevision(){return RUNTIME_REVISION;}
-    public static boolean isCurrent(String revision){return BASE.equals(revision)||HotfixCompatibility.supports(revision)||Rc1Compatibility.supportsRevision(revision);}
+    public static boolean isCurrent(String revision){return BASE.equals(revision)||HotfixCompatibility.supports(revision)||Build423Compatibility.supportsRevision(revision);}
     public static boolean currentGame(){return isCurrent(RUNTIME_REVISION);}
     private static JSONObject profile;
     private static JSONObject updateProfile;
@@ -60,7 +60,7 @@ public final class Compatibility {
         return result;
     }
     public static boolean supports(Payload payload, String actual) throws IOException {
-        if(Rc1Compatibility.supportsRevision(actual))return Rc1Compatibility.supports(payload,actual);
+        if(Build423Compatibility.supportsRevision(actual))return Build423Compatibility.supports(payload,actual);
         String source = payload.build.getProperty("revision");
         if (actual.equals(source)) return true;
         if (!LEGACY.equals(source) || !isCurrent(actual)) return false;
@@ -85,8 +85,8 @@ public final class Compatibility {
     public static Map<String,byte[]> prepare(Payload payload,String actual)throws IOException {
         NativeSource.verify(payload,actual);
         if(!supports(payload,actual))throw new Payload.SourceUnavailable("incompatible","No verified adaptation for installed PZOpt/game pair");
-        boolean rc1=Rc1Compatibility.supports(payload,actual);
-        JSONObject approved=actual.equals(payload.build.getProperty("revision"))?null:rc1?Rc1Compatibility.profile(payload,actual):profile(payload);
+        boolean rc1=Build423Compatibility.supports(payload,actual);
+        JSONObject approved=actual.equals(payload.build.getProperty("revision"))?null:rc1?Build423Compatibility.profile(payload,actual):profile(payload);
         Map<String,byte[]> bytes=new TreeMap<>();
         for(var entry:payload.classes.entrySet()){
             byte[] original=Files.readAllBytes(entry.getValue());
@@ -100,11 +100,11 @@ public final class Compatibility {
             String recipes = rc1?"port-52286a9f-42.23.json":extendedSource(payload) ? "port-154126d0-42.22.json" : "legacy-port-42.22.json";
             try(InputStream resource=Compatibility.class.getResourceAsStream(recipes);java.util.jar.JarFile game=new java.util.jar.JarFile(gameJar().toFile())){
                 if(resource==null)throw new IOException("Input-reference adaptation rules missing");
-                JSONObject rules=rc1?Rc1Compatibility.rules(actual):new JSONObject(new String(resource.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8));
+                JSONObject rules=rc1?Build423Compatibility.rules(actual):new JSONObject(new String(resource.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8));
                 bytes=new PortRecipes(rc1?rules:HotfixCompatibility.recipes(rules,actual),bytes,game).apply();
-                if(rc1&&Rc1Compatibility.hasRc2Apis(actual)){
+                if(rc1&&Build423Compatibility.supportsRevision(actual)){
                     String ground="pzopt/GroundState";
-                    bytes.put(ground,Rc1Compatibility.groundState(bytes.get(ground),actual));
+                    bytes.put(ground,Build423Compatibility.groundState(bytes.get(ground),actual));
                 }
                 if(!rc1)HotfixCompatibility.rebase(bytes,actual,game);
             }catch(RuntimeException error){throw new Payload.SourceUnavailable("incompatible","Full adaptation refused: "+error.getMessage());}
@@ -145,7 +145,7 @@ public final class Compatibility {
         Properties result=new Properties();result.putAll(payload.build);
         if(actual.equals(payload.build.getProperty("revision")))return result;
         result.setProperty("pzoptpreloader.sourceRevision",payload.build.getProperty("revision"));
-        result.setProperty("pzoptpreloader.adaptation",Rc1Compatibility.supports(payload,actual)?"installed-input-port-42.23":"installed-input-port-42.22");result.setProperty("revision",actual);
+        result.setProperty("pzoptpreloader.adaptation",Build423Compatibility.supports(payload,actual)?"installed-input-port-42.23":"installed-input-port-42.22");result.setProperty("revision",actual);
         try(java.util.jar.JarFile game=new java.util.jar.JarFile(gameJar().toFile())){
             for(String key:new HashSet<>(result.stringPropertyNames()))if(key.startsWith("stock."))result.remove(key);
             for(var entry:game.stream().filter(e->e.getName().endsWith(".class")).toList()){

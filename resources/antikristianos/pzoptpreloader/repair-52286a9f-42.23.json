@@ -1,7 +1,5 @@
 {
     "sourceCommit":  "52286a9f",
-    "targetRevision":  "1abdfefce2",
-    "targetGameSha256":  "08bcbefe2c0e1b6ef7993571593d8a8c389a0f9db0765f9d1e3a61df9bf49ee9",
     "sourceProfileSha256":  "7af83e168f3997aaccc9ca11eb03d39622e566f2b2e61f3e8b8e6b2132ef6a1c",
     "aliases":  {
                     "f825aaa9151be8e66e7965a82cb9619839b4d2cec09fd8d010b89fdc0734a650":  "b2672dd847636333d46dad2f1d14156a89449b82ba73d987d3a2fbf491e86234",
@@ -682,5 +680,6 @@
                                     "cacheJarSha256":  "c575be09bdf0bd544405c9506f1302cdba67fd7aea25edca9be132db673ef296",
                                     "class":  "pzopt/ShadowAtlas$Flush"
                                 }
-                            ]
+                            ],
+    "targetFamily":  "42.23"
 }

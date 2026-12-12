@@ -22,7 +22,7 @@ public final class LifeStagesTextureCompatibility {
     private LifeStagesTextureCompatibility(){}
     public static boolean supported(){
         return !RuntimeState.server && RuntimeState.payload!=null
-            && Rc1Compatibility.hasRc2Apis(Compatibility.runtimeRevision())
+            && Build423Compatibility.supportsRevision(Compatibility.runtimeRevision())
             && NativeSource.LATEST_COMMIT.equals(NativeSource.sourceCommit(RuntimeState.payload));
     }
     public static synchronized void install(Instrumentation instrumentation){

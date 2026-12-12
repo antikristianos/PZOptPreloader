@@ -11,7 +11,7 @@ public final class AttachedWeaponRepair {
     private static final Map<String,String> RC1_PINS=Map.of(TARGET,"3692eb40833c7f1c1188429cdf8b4343a3fd7b1a01b21acf939f9d478f28fe45",TARGET+"$L_addRandomAttachedWeapon","f474ee736e87f3e258fe757f20f1ae09230ec9117c5e95e7a780002a69f8c484");
     private static final Set<String> METHODS=Set.of("addRandomAttachedWeapon","alwaysAddARandomAttachedWeapon","pickRandomInList");
     private AttachedWeaponRepair() { }
-    public static Map<String,String> resourcePins(){return Rc1Compatibility.supports(RuntimeState.payload,Compatibility.runtimeRevision())?RC1_PINS:PINS;}
+    public static Map<String,String> resourcePins(){return Build423Compatibility.supports(RuntimeState.payload,Compatibility.runtimeRevision())?RC1_PINS:PINS;}
     public static byte[] patch(String name,byte[] code)throws IOException {
         if(!TARGET.equals(name))throw new IOException("Unknown attached-weapon target");
         try(InputStream in=AttachedWeaponRepair.class.getClassLoader().getResourceAsStream(TARGET+".class")){
