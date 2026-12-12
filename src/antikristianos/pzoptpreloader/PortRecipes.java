@@ -45,7 +45,7 @@ public final class PortRecipes {
                 writer.visitInnerClass(inner.getString(0),text(inner,1),text(inner,2),inner.getInt(3));
             }
             // Metadata comes from an installed input too; annotations are not reconstructed from literals.
-            copyClassMetadata(input(recipe.getString("metadata")),writer);
+            copyClassMetadata(input(recipe.getString("metadata")),writer,plan.optBoolean("preserveRecordMetadata",false));
             for(Object raw:recipe.getJSONArray("fields")){
                 JSONObject f=(JSONObject)raw;
                 Object value=f.has("value")?constant(f.get("value")):null;
@@ -76,7 +76,10 @@ public final class PortRecipes {
                     for(Object handler:m.getJSONArray("handlers")){
                         JSONArray h=(JSONArray)handler;handlers.add(new InputCode.Handler(h.getInt(0),h.getInt(1),h.getInt(2),text(h,3)));
                     }
-                    if(!fingerprint(instructions,handlers).equals(m.getString("fingerprint")))
+                    if(!fingerprint(instructions,handlers).equals(m.getString("fingerprint"))
+                        &&!(m.has("revisionShape")&&name.equals("zombie/gameStates/MainScreenState")
+                            &&m.getString("name").equals("writeOutCurrentVersion")
+                            &&Build423Inputs.revisionShape(instructions,handlers).equals(m.getString("revisionShape"))))
                         throw new IOException("Adaptation result differs from verified method: "+name+"."+m.getString("name"));
                     Label[] labels=new Label[instructions.size()+1];Arrays.setAll(labels,i->new Label());
                     visitor.visitCode();
@@ -172,12 +175,13 @@ public final class PortRecipes {
             }
         },ClassReader.SKIP_CODE|ClassReader.SKIP_DEBUG|ClassReader.SKIP_FRAMES);
     }
-    private static void copyClassMetadata(InputCode source,ClassVisitor visitor){
+    private static void copyClassMetadata(InputCode source,ClassVisitor visitor,boolean records){
         new ClassReader(source.bytes).accept(new ClassVisitor(Opcodes.ASM9){
             @Override public AnnotationVisitor visitAnnotation(String desc,boolean visible){return visitor.visitAnnotation(desc,visible);}
             @Override public AnnotationVisitor visitTypeAnnotation(int ref,TypePath path,String desc,boolean visible){return visitor.visitTypeAnnotation(ref,path,desc,visible);}
             @Override public void visitOuterClass(String owner,String name,String desc){visitor.visitOuterClass(owner,name,desc);}
             @Override public void visitPermittedSubclass(String name){visitor.visitPermittedSubclass(name);}
+            @Override public RecordComponentVisitor visitRecordComponent(String name,String descriptor,String signature){return records?visitor.visitRecordComponent(name,descriptor,signature):null;}
         },ClassReader.SKIP_CODE|ClassReader.SKIP_DEBUG|ClassReader.SKIP_FRAMES);
     }
     private static final class Hierarchy {

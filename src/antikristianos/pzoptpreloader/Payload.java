@@ -155,6 +155,8 @@ public final class Payload {
         byte[] source=baseClassBytes(name);
         if(source==null)throw new IOException("Missing prepared definition: "+name);
         if(!server&&NativeSource.is(this))source=IssueSafetyRepair.patch(name,source);
+        if(!server&&NativeSource.retainLighting(this)&&Build423Compatibility.supportsRevision(Compatibility.runtimeRevision()))
+            source=RippleWorkerRepair.patch(name,source);
         if(!server&&NativeSource.is(this))source=ViewpointAnimationRepair.patch(name,source);
         if(!server&&NativeSource.is(this))source=ViewpointSkeletonRepair.patch(name,source);
         if(!server&&NativeSource.is(this))source=ViewpointTextureRepair.patch(name,source);
@@ -166,6 +168,7 @@ public final class Payload {
         if(server)return bytes;
         if(shoreLighting)bytes=StartupScreens.patch(name,bytes);
         if(shoreLighting)bytes=PhysicalShadowSources.patch(name,ShoreCloudRepair.patch(name,StandingObjectCutaway.patch(name,SchedulerProgressRepair.patch(name,ShoreWeatherRepair.patch(name,bytes)))));
+        if(shoreLighting&&ShoreBloodRepair.applies(this))bytes=ShoreBloodRepair.patch(name,bytes);
         if(shoreLighting)bytes=PuddleFootprintRepair.patch(name,PuddleMatrixRepair.patch(name,WallReflectionRepair.patch(name,ShoreReceiverRepair.patch(name,TextureSamplingRepair.patch(name,ShoreFloorRepair.patch(name,bytes,NativeSource.is(this)))))));
         if(shoreLighting)bytes=StandingObjectCutaway.depthScope(name,bytes);
         if(shoreLighting)bytes=BushGroundCoverage.patch(name,bytes);
@@ -176,6 +179,8 @@ public final class Payload {
         if(NativeSource.is(this))bytes=SplitScreenPacketRepair.patch(name,bytes,NativeSource.sourceCommit(this));
         if(!server&&NativeSource.currentFeatures(this))bytes=NativeVehicleCharactersRepair.patch(name,bytes);
         if(NativeSource.is(this))bytes=SplitScreenHdrRepair.patch(name,bytes,NativeSource.sourceCommit(this));
+        if(SnowTrackTintRepair.targets(name)&&Build423Compatibility.supports(this,Compatibility.runtimeRevision()))
+            bytes=SnowTrackTintRepair.patch(name,bytes);
         return uiStencil?UiStencilRepair.patch(name,bytes):bytes;
         } finally {NativeSource.leave(previousNative);}
     }

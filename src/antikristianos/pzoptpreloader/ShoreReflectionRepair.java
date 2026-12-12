@@ -15,7 +15,8 @@ public final class ShoreReflectionRepair {
     public static byte[] patch(String name,byte[] bytes)throws IOException {
         if(!TARGET.equals(name))return bytes;
         ClassReader reader=new ClassReader(bytes);
-        String actual=Compatibility.methods(bytes).get(NAME+DESCRIPTOR);
+        String descriptor=NativeSource.rc1Repair()?"(IJ)V":DESCRIPTOR;
+        String actual=Compatibility.methods(bytes).get(NAME+descriptor);
         if(!TARGET.equals(reader.getClassName())||!RepairProfiles.matches(HASH,actual))
             throw new IOException("Unsupported late-shore reflection boundary: "+name+" actual="+actual);
         int[] hits=new int[4];
@@ -23,8 +24,8 @@ public final class ShoreReflectionRepair {
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
             @Override public MethodVisitor visitMethod(int a,String n,String d,String s,String[] e){
                 if(n.equals(ORIGINAL)||n.equals(FINISH)||n.equals(PUDDLES))throw new IllegalStateException("Late-shore scope already present");
-                if(!n.equals(NAME)||!d.equals(DESCRIPTOR))return super.visitMethod(a,n,d,s,e);
-                wrapper(super.visitMethod(a,n,d,s,e));
+                if(!n.equals(NAME)||!d.equals(descriptor))return super.visitMethod(a,n,d,s,e);
+                wrapper(super.visitMethod(a,n,d,s,e),descriptor);
                 return new MethodVisitor(Opcodes.ASM9,super.visitMethod(a,ORIGINAL,d,s,e)){
                     @Override public void visitMethodInsn(int op,String owner,String method,String desc,boolean itf){
                         if(op==Opcodes.INVOKESTATIC&&owner.equals("pzopt/Ssr")&&method.equals("afterWater")&&desc.equals("()V")){
@@ -62,15 +63,16 @@ public final class ShoreReflectionRepair {
         if(hits[0]!=1||hits[1]!=1||hits[2]!=1||hits[3]!=1)throw new IOException("Unsupported early-water/late-shore shape");
         return writer.toByteArray();
     }
-    private static void wrapper(MethodVisitor m){
+    private static void wrapper(MethodVisitor m,String descriptor){
+        boolean rc1=descriptor.equals("(IJ)V");int player=rc1?1:2,clock=player+1,failure=clock+2;
         Label start=new Label(),end=new Label(),handler=new Label();
         m.visitCode();m.visitMethodInsn(Opcodes.INVOKESTATIC,STATE,"begin","()V",false);
         m.visitTryCatchBlock(start,end,handler,"java/lang/Throwable");m.visitLabel(start);
-        m.visitVarInsn(Opcodes.ALOAD,0);m.visitVarInsn(Opcodes.ALOAD,1);m.visitVarInsn(Opcodes.ILOAD,2);m.visitVarInsn(Opcodes.LLOAD,3);
-        m.visitMethodInsn(Opcodes.INVOKESPECIAL,TARGET,ORIGINAL,DESCRIPTOR,false);m.visitLabel(end);
+        m.visitVarInsn(Opcodes.ALOAD,0);if(!rc1)m.visitVarInsn(Opcodes.ALOAD,1);m.visitVarInsn(Opcodes.ILOAD,player);m.visitVarInsn(Opcodes.LLOAD,clock);
+        m.visitMethodInsn(Opcodes.INVOKESPECIAL,TARGET,ORIGINAL,descriptor,false);m.visitLabel(end);
         m.visitMethodInsn(Opcodes.INVOKESTATIC,TARGET,FINISH,"()V",false);m.visitInsn(Opcodes.RETURN);
-        m.visitLabel(handler);m.visitFrame(Opcodes.F_SAME1,0,null,1,new Object[]{"java/lang/Throwable"});m.visitVarInsn(Opcodes.ASTORE,5);
-        m.visitMethodInsn(Opcodes.INVOKESTATIC,STATE,"abort","()V",false);m.visitVarInsn(Opcodes.ALOAD,5);m.visitInsn(Opcodes.ATHROW);
+        m.visitLabel(handler);m.visitFrame(Opcodes.F_SAME1,0,null,1,new Object[]{"java/lang/Throwable"});m.visitVarInsn(Opcodes.ASTORE,failure);
+        m.visitMethodInsn(Opcodes.INVOKESTATIC,STATE,"abort","()V",false);m.visitVarInsn(Opcodes.ALOAD,failure);m.visitInsn(Opcodes.ATHROW);
         m.visitMaxs(0,0);m.visitEnd();
     }
 }

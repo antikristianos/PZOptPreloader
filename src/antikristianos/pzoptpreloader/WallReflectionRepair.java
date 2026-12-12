@@ -32,16 +32,20 @@ public final class WallReflectionRepair {
         Map<String,String> pins=PINS.get(name);if(pins==null)return bytes;
         ClassReader reader=new ClassReader(bytes);if(!reader.getClassName().equals(name))throw new IOException("Physical wall class identity: "+name);
         Map<String,String> actual=Compatibility.methods(bytes);
+        String level=NativeSource.rc1Repair()?LEVEL.replace("Lzombie/iso/IsoCell$PerPlayerRender;",""):LEVEL;
         // This reviewed alias is available only inside the current native source's repair context.
-        boolean cachedTrees=name.equals(CELL)&&NativeSource.repairPin(pins.get("renderOneLevel"+LEVEL),actual.get("renderOneLevel"+LEVEL));
-        for(var pin:pins.entrySet())if((cachedTrees||!pin.getKey().equals(TREE_BAKE))&&!RepairProfiles.matches(pin.getValue(),actual.get(pin.getKey())))throw new IOException("Unsupported physical-wall boundary: "+name+"."+pin.getKey()+" actual="+actual.get(pin.getKey()));
+        boolean cachedTrees=name.equals(CELL)&&NativeSource.repairPin(pins.get("renderOneLevel"+LEVEL),actual.get("renderOneLevel"+level));
+        for(var pin:pins.entrySet()){
+            String key=pin.getKey().equals("renderOneLevel"+LEVEL)?"renderOneLevel"+level:pin.getKey();
+            if((cachedTrees||!key.equals(TREE_BAKE))&&!RepairProfiles.matches(pin.getValue(),actual.get(key)))throw new IOException("Unsupported physical-wall boundary: "+name+"."+key+" actual="+actual.get(key));
+        }
         boolean physicalTreeLighting=NativeSource.currentRepair();
         int[] hits=new int[10];ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
             @Override public MethodVisitor visitMethod(int a,String n,String d,String s,String[] e){
                 return new MethodVisitor(Opcodes.ASM9,super.visitMethod(a,n,d,s,e)){
                     @Override public void visitCode(){
-                        super.visitCode();if(name.equals(CELL)&&n.equals("renderOneLevel")&&d.equals(LEVEL)){
+                        super.visitCode();if(name.equals(CELL)&&n.equals("renderOneLevel")&&d.equals(level)){
                             super.visitMethodInsn(Opcodes.INVOKESTATIC,SOURCE,"drainRebuilds","()V",false);
                         }
                         if(cachedTrees&&n.equals("pzoptBakeTrees")){
@@ -68,7 +72,7 @@ public final class WallReflectionRepair {
                             super.visitVarInsn(Opcodes.ALOAD,0);super.visitVarInsn(Opcodes.ALOAD,1);
                             super.visitMethodInsn(Opcodes.INVOKESTATIC,"antikristianos/pzoptpreloader/WallReflectionLighting","drawArrays","(IIILjava/lang/Object;Ljava/lang/Object;)V",false);hits[4]++;return;
                         }
-                        if(name.equals(CELL)&&n.equals("renderOneLevel")&&d.equals(LEVEL)&&owner.equals("zombie/iso/fboRenderChunk/FBORenderChunkManager")&&method.equals("endRenderChunkLevel")&&desc.equals("(Lzombie/iso/IsoChunk;IFZ)V")){
+                        if(name.equals(CELL)&&n.equals("renderOneLevel")&&d.equals(level)&&owner.equals("zombie/iso/fboRenderChunk/FBORenderChunkManager")&&method.equals("endRenderChunkLevel")&&desc.equals("(Lzombie/iso/IsoChunk;IFZ)V")){
                             // Keep the native receiver and every argument on the operand stack.
                             super.visitInsn(Opcodes.DUP);super.visitVarInsn(Opcodes.ALOAD,0);super.visitVarInsn(Opcodes.ALOAD,1);super.visitVarInsn(Opcodes.ILOAD,2);
                             super.visitMethodInsn(Opcodes.INVOKESTATIC,SOURCE,"captureLevel","(ZLjava/lang/Object;Lzombie/iso/IsoChunk;I)V",false);hits[0]++;

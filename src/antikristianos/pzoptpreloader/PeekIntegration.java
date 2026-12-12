@@ -37,7 +37,8 @@ public final class PeekIntegration {
         List<String> loaded=ZomboidFileSystem.instance.getModIDs();
         Set<String> ids=zombie.core.Core.optionModsEnabled && loaded!=null?Set.copyOf(loaded):Set.of();
         ViewpointAnimationCompatibility.captureFinalMods(ids);
-        selected=ids.contains("PeekAView");
+        selected=ids.contains("PeekAView")
+            || Build423Compatibility.supportsRevision(Compatibility.runtimeRevision()) && ids.contains("PAV-TempFix");
         stairs=ids.contains("Staircast") || ids.contains("StaircastRP");
         if(ids.contains("PZPeek") || ids.contains("PZPeek_WIP")) {
             selected=false;status="inactive: standalone PZPeek belongs to B42.21";
@@ -46,9 +47,12 @@ public final class PeekIntegration {
     }
     public static synchronized void afterJavaMods() {
         if(!supported())return;
+        HumanVisualScratch.afterJavaMods();
         // First activation may install this lifecycle hook inside the already running loadMods call.
         // Lua initialization is the next final-list event, not a polling/retry loop.
         if(!ready)captureFinalMods();
+        if(ViewpointTempFixCompatibility.completeSelection())captureFinalMods();
+        ViewpointTickCompatibility.afterJavaMods();
         ViewpointFrameCompatibility.afterJavaMods();
         ViewpointNativePresentationCompatibility.afterJavaMods();
         ViewpointTextureCompatibility.afterJavaMods();

@@ -14,7 +14,8 @@ public final class ViewpointNativePresentationRepair {
         if(!PINS.containsKey(name))return bytes;
         String method=name.equals(WORLD)?"take":"frame",descriptor=name.equals(WORLD)?"()Z":"()V";
         ClassReader reader=new ClassReader(bytes);
-        if(!name.equals(reader.getClassName())||!PINS.get(name).equals(Compatibility.methods(bytes).get(method+descriptor)))throw new IOException("Unsupported native Viewpoint presentation boundary: "+name);
+        String actual=Compatibility.methods(bytes).get(method+descriptor);
+        if(!name.equals(reader.getClassName())||!PINS.get(name).equals(actual)&&!NativeSource.rc1RepairPin(PINS.get(name),actual))throw new IOException("Unsupported native Viewpoint presentation boundary: "+name);
         int[] sites={0};ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
             @Override public MethodVisitor visitMethod(int a,String n,String d,String s,String[] e){

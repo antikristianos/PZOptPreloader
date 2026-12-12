@@ -22,7 +22,7 @@ public final class NativeVehicleCharactersRepair {
     public static byte[] patch(String name,byte[] bytes)throws IOException {
         Map<String,String> pins=PINS.get(name);if(pins==null)return bytes;
         ClassReader reader=new ClassReader(bytes);if(!name.equals(reader.getClassName()))throw new IOException("Native character material identity differs");
-        var methods=Compatibility.methods(bytes);for(var pin:pins.entrySet())if(!pin.getValue().equals(methods.get(pin.getKey())))throw new IOException("Unreviewed native character material boundary: "+name+"."+pin.getKey());
+        var methods=Compatibility.methods(bytes);for(var pin:pins.entrySet())if(!pin.getValue().equals(methods.get(pin.getKey()))&&!NativeSource.rc1RepairPin(pin.getValue(),methods.get(pin.getKey())))throw new IOException("Unreviewed native character material boundary: "+name+"."+pin.getKey());
         if(name.equals(MODEL))return model(reader);
         if(name.equals(SLOT))return snapshot(reader);
         int[] sites={0,0,0};ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);

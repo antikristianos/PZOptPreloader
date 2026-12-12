@@ -14,6 +14,7 @@ import zombie.iso.fboRenderChunk.*;
 public final class ShoreWeatherState {
     public static final int UNIT=29, SLOT=7;
     private static final Map<Integer,Entry> ENTRIES=new HashMap<>(); // render thread
+    private static final Map<Integer,Entry> BY_COLOUR=new HashMap<>(); // existing entries, for native blood append draws
     private static final ThreadLocal<ArrayDeque<Packet>> QUEUED=ThreadLocal.withInitial(ArrayDeque::new);
     private static final ArrayDeque<Saved> CAPTURE=new ArrayDeque<>(); // render thread
     private static boolean warned;
@@ -32,6 +33,17 @@ public final class ShoreWeatherState {
     }
     public static void bakeStart(IsoChunk chunk,int level){Entry e=descriptor(chunk,level);if(e!=null)SpriteRenderer.instance.drawGeneric(new Packet(e,true,false));}
     public static void begin(IsoChunk chunk,int level){begin(descriptor(chunk,level));}
+    public static void beginBlood(IsoChunk chunk,int level){Entry e=descriptor(chunk,level);begin(e);if(e!=null)SpriteRenderer.instance.drawGeneric(new BloodBlend());}
+    public static boolean beginBloodAppend(zombie.core.textures.Texture expected){
+        // Full bakes already have a capture scope. Append drawers identify their destination directly.
+        if(expected==null||!CAPTURE.isEmpty())return false;
+        Entry e=BY_COLOUR.get(expected.getID());FBORenderChunk owner=e==null?null:e.owner.get();
+        if(owner==null||!e.matches(owner)||GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING)==0
+            ||GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER,GL30.GL_COLOR_ATTACHMENT0,GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME)!=e.colour)return false;
+        new Packet(e,false,true).render();new BloodBlend().render();return true;
+    }
+    public static void endBloodAppend(boolean entered){if(entered)new Finish().render();}
+    public static void bloodBlend(boolean plants){if(plants&&!CAPTURE.isEmpty()&&CAPTURE.peek().attached)GL40.glBlendFuncSeparatei(SLOT,GL11.GL_ZERO,GL11.GL_ONE,GL11.GL_ZERO,GL11.GL_ONE);}
     private static void begin(Entry e){Packet p=new Packet(e,false,true);QUEUED.get().push(p);if(e!=null)SpriteRenderer.instance.drawGeneric(p);}
     public static void end(){Packet p=QUEUED.get().pop();if(p.entry!=null)SpriteRenderer.instance.drawGeneric(new Finish());}
     public static void snow(FBORenderSnow snow,IsoChunk chunk,int level){
@@ -53,9 +65,12 @@ public final class ShoreWeatherState {
     }
     public static int texture(FBORenderChunk chunk){Entry e=chunk==null||chunk.depth==null?null:ENTRIES.get(chunk.depth.getID());return e!=null&&e.matches(chunk)?e.texture:0;}
     public static void coverBlend(){if(!CAPTURE.isEmpty()&&CAPTURE.peek().attached)GL40.glBlendFuncSeparatei(SLOT,GL11.GL_ONE,GL11.GL_ONE_MINUS_SRC_ALPHA,GL11.GL_ONE,GL11.GL_ONE_MINUS_SRC_ALPHA);}
-    public static void reset(){SpriteRenderer.instance.drawGeneric(new TextureDraw.GenericDrawer(){@Override public void render(){for(Entry e:ENTRIES.values())GL11.glDeleteTextures(e.texture);ENTRIES.clear();}});}
-    public static void free(FBORenderChunk chunk){if(chunk==null||chunk.depth==null)return;int depth=chunk.depth.getID();SpriteRenderer.instance.drawGeneric(new TextureDraw.GenericDrawer(){@Override public void render(){Entry e=ENTRIES.remove(depth);if(e!=null)GL11.glDeleteTextures(e.texture);}});}
-    private static void sweep(){for(var it=ENTRIES.values().iterator();it.hasNext();){Entry e=it.next();FBORenderChunk c=e.owner.get();if(c==null||!e.matches(c)){GL11.glDeleteTextures(e.texture);it.remove();}}}
+    public static void reset(){SpriteRenderer.instance.drawGeneric(new TextureDraw.GenericDrawer(){@Override public void render(){for(Entry e:ENTRIES.values())GL11.glDeleteTextures(e.texture);ENTRIES.clear();BY_COLOUR.clear();}});}
+    public static void free(FBORenderChunk chunk){if(chunk==null||chunk.depth==null)return;int depth=chunk.depth.getID();SpriteRenderer.instance.drawGeneric(new TextureDraw.GenericDrawer(){@Override public void render(){Entry e=ENTRIES.remove(depth);if(e!=null){BY_COLOUR.remove(e.colour,e);GL11.glDeleteTextures(e.texture);}}});}
+    private static void sweep(){for(var it=ENTRIES.values().iterator();it.hasNext();){Entry e=it.next();FBORenderChunk c=e.owner.get();if(c==null||!e.matches(c)){BY_COLOUR.remove(e.colour,e);GL11.glDeleteTextures(e.texture);it.remove();}}}
+    private static final class BloodBlend extends TextureDraw.GenericDrawer {
+        @Override public void render(){if(!CAPTURE.isEmpty()&&CAPTURE.peek().attached)GL40.glBlendFuncSeparatei(SLOT,GL11.GL_SRC_ALPHA,GL11.GL_ONE_MINUS_SRC_ALPHA,GL11.GL_ONE,GL11.GL_ONE_MINUS_SRC_ALPHA);}
+    }
     private static final class Saved {
         final IntBuffer buffers=BufferUtils.createIntBuffer(8);int framebuffer,srcRgb,dstRgb,srcA,dstA,eqRgb,eqA;boolean blend,attached;
     }
@@ -68,7 +83,7 @@ public final class ShoreWeatherState {
                 if(!supported())return;
                 FBORenderChunk owner=entry.owner.get();if(owner==null||!entry.matches(owner))return;
                 sweep();Entry e=ENTRIES.get(entry.depth);
-                if(e==null||!e.matches(owner)){if(e!=null)GL11.glDeleteTextures(e.texture);e=entry;ENTRIES.put(e.depth,e);}
+                if(e==null||!e.matches(owner)){if(e!=null){BY_COLOUR.remove(e.colour,e);GL11.glDeleteTextures(e.texture);}e=entry;ENTRIES.put(e.depth,e);BY_COLOUR.put(e.colour,e);}
                 int framebuffer=GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
                 if(framebuffer==0||GL30.glGetFramebufferAttachmentParameteri(GL30.GL_DRAW_FRAMEBUFFER,GL30.GL_COLOR_ATTACHMENT0+SLOT,GL30.GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME)!=0)return;
                 if(e.texture==0){int active=GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE),prior=GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);e.texture=GL11.glGenTextures();GL11.glBindTexture(GL11.GL_TEXTURE_2D,e.texture);

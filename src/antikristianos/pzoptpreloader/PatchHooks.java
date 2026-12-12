@@ -17,6 +17,10 @@ public final class PatchHooks {
     public static final class MountMedia {
         @Patch.OnExit public static void after(@Patch.AllArguments Object[] args) { Resources.mount(); }
     }
+    @Patch(className="zombie.ZomboidFileSystem",methodName="validatePrefix",strictMatch=true)
+    public static final class PayloadMediaPrefix {
+        @Patch.OnEnter(skipOn=true) public static boolean before(@Patch.Argument(0) String path) { return Resources.permitsMediaPath(path); }
+    }
     @Patch(className="zombie.Lua.LuaManager", methodName="LoadDirBase", strictMatch=true)
     public static final class MountLua {
         @Patch.OnEnter public static void before(@Patch.Argument(0) String sub, @Patch.Argument(1) boolean checksum) {

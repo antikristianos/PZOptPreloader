@@ -37,6 +37,7 @@ public final class ShoreFloorShaders {
         if(text==null||fileName==null)return text;
         text=PuddleFootprintShaders.shader(PuddlePositionState.shader(text,fileName),fileName);
         String path=fileName.replace('\\','/');
+        if(path.endsWith("/default.frag"))return ShoreBloodShaders.nativeBlood(text);
         if(path.endsWith("/floorTile.frag"))return ShoreWeatherShaders.snow(text);
         if(path.endsWith("/water.frag")||path.endsWith("/water_hq.frag"))return water(text);
         if(!path.endsWith("/tileWithDepth.frag")&&!path.endsWith("/opaqueWithDepth.frag")&&!path.endsWith("/seamFix2.frag"))return text;
