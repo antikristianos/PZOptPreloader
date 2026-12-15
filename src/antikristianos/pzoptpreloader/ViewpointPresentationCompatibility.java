@@ -23,7 +23,7 @@ public final class ViewpointPresentationCompatibility {
         if(installed||failed||!ViewpointAnimationCompatibility.selected())return;
         try {
             // Resolve only after the matching original resources have been verified by the installer.
-            installed=ViewpointVerifiedBridge.install(ViewpointPresentationRepair.RESOURCES,ViewpointPresentationRepair.TARGETS,ViewpointPresentationRepair::patch,()->failed=true);
+            installed=ViewpointVerifiedBridge.install(ViewpointPresentationRepair.resources(),ViewpointPresentationRepair.TARGETS,ViewpointPresentationRepair::patch,()->failed=true);
             if(installed){Class<?> overlay=Class.forName("viewpoint.platform.PerformanceOverlay");Field field=overlay.getDeclaredField("MODE");field.setAccessible(true);Object choice=field.get(null);overlayMode=MethodHandles.publicLookup().unreflect(choice.getClass().getMethod("get")).bindTo(choice);System.out.println("[PZOptPreloader/Viewpoint] consumer-gated ISO timings, pending frame presentation and bounded audio restore ready");}
         }catch(ClassNotFoundException|NoClassDefFoundError waiting){/* Existing final Java-mod lifecycle retries optional classes. */}
         catch(Exception|LinkageError error){failed=true;installed=false;System.err.println("[PZOptPreloader/Viewpoint] presentation bridge inactive: "+error);}

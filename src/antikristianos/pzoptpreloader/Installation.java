@@ -22,7 +22,6 @@ public final class Installation {
     private static volatile String updateStatus = "not checked";
     private static volatile Installer.Release offeredRelease;
     private static volatile Installer.Release compatibleRelease;
-    private static volatile Installer.Release unverifiedRelease;
     private Installation() { }
 
     public static boolean disabled() {
@@ -32,7 +31,7 @@ public final class Installation {
 
     public static void unavailable(Payload.SourceUnavailable error) {
         setupNeeded = true; reason = error.reason; rejectedSource=error;
-        try{previous=SourceHistory.previous(SourcePaths.configDirectory(),revision());}
+        try{previous=SourceHistory.previous(SourcePaths.sourceConfig(),revision());}
         catch(Exception unavailable){System.err.println("[PZOptPreloader] previous original source unavailable: "+unavailable);}
         progress = new Installer.Progress("idle", 0, 0, error.getMessage());
         System.err.println("[PZOptPreloader] source unavailable: " + error.getMessage());
@@ -75,20 +74,15 @@ public final class Installation {
         catch (Exception error) { System.err.println("[PZOptPreloader] source check: " + error); }
     }
 
+    static boolean considerChoices(Payload installed, Installer.Choices choices) throws IOException {
+        Installer.Release release = choices.compatible();
+        if (release == null || !Installer.isNewer(installed, release)) return false;
+        offerUpdate(release);
+        return true;
+    }
+
     static void offerUpdate(Installer.Release release) {
-        offerChoices(release,null);
-    }
-
-    static boolean considerChoices(Payload installed,Installer.Choices choices)throws Exception {
-        Installer.Release release=choices.compatible(),optional=choices.unverified();
-        if(optional!=null&&(!Installer.isNewer(installed,optional)
-            ||SourceHistory.ignoredRelease(SourcePaths.configDirectory(),revision(),optional.digest())))optional=null;
-        if(release==null||(!Installer.isNewer(installed,release)&&optional==null))return false;
-        offerChoices(release,optional);return true;
-    }
-
-    static void offerChoices(Installer.Release release,Installer.Release optional) {
-        compatibleRelease=release;unverifiedRelease=optional;
+        compatibleRelease = release;
         offeredRelease = release; offeredVersion = release.tag();
         updateMode = true; reason = "update";
         progress = new Installer.Progress("update", 0, 0, "");
@@ -109,7 +103,9 @@ public final class Installation {
     public static String installedVersion() { return installedVersion; }
     public static String offeredVersion() { return offeredVersion; }
     public static String compatibleVersion() { return compatibleRelease==null?"":compatibleRelease.tag(); }
-    public static String unverifiedVersion() { return unverifiedRelease==null?"":unverifiedRelease.tag(); }
+    // Keep the bridge methods used by the shipped setup panel and its WIP preview.
+    public static String unverifiedVersion() { return ""; }
+    public static boolean startUnverifiedDownload() { return false; }
     public static String updateStatus() { return updateStatus; }
     public static void dismiss() { dismissed = true; }
     public static void dismissUpdate() { if (updateMode && !busy()) dismiss(); }
@@ -148,10 +144,10 @@ public final class Installation {
         if(!canKeepPrevious()||disabled())return false;
         try{
             if(updateMode){
-                SourceHistory.ignoreRelease(SourcePaths.configDirectory(),revision(),offeredRelease.digest());
+                SourceHistory.ignoreRelease(SourcePaths.sourceConfig(),revision(),offeredRelease.digest());
                 progress=new Installer.Progress("retained",0,0,"");updateStatus="previous retained";
             }else{
-                SourceHistory.choose(SourcePaths.configDirectory(),revision(),rejectedSource,previous);
+                SourceHistory.choose(SourcePaths.sourceConfig(),revision(),rejectedSource,previous);
                 progress=new Installer.Progress("rollback",0,0,"");
             }
             return true;
@@ -162,10 +158,6 @@ public final class Installation {
 
     public static synchronized boolean startDownload() {
         return startSelectedDownload(compatibleRelease);
-    }
-    public static synchronized boolean startUnverifiedDownload() {
-        if(!updateMode||unverifiedRelease==null)return false;
-        return startSelectedDownload(unverifiedRelease);
     }
     private static boolean startSelectedDownload(Installer.Release selected) {
         if (busy() || disabled() || !needsSetup() || (RuntimeState.payload != null && !updateMode)) return false;

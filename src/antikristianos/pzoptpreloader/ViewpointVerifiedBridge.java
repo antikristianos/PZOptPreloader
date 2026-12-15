@@ -8,8 +8,15 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** Install new optional bridges only after resource, live-method and effective-byte checks. */
 public final class ViewpointVerifiedBridge {
+    static final String ORIGINAL_0171="912c196630a3d881f75aa393a211ee0b70637f5336aaa4cb023ca1338cddf3fa";
     @FunctionalInterface public interface Patch { byte[] apply(String name,byte[] bytes)throws IOException; }
     private ViewpointVerifiedBridge() { }
+
+    static boolean resourceMatches(String name,String hash)throws IOException {
+        try(InputStream input=ViewpointVerifiedBridge.class.getClassLoader().getResourceAsStream(name+".class")){
+            return input!=null&&hash.equals(Compatibility.hash(input.readAllBytes()));
+        }
+    }
     private static Map<String,byte[]> capture(Instrumentation inst,Map<String,Class<?>> targets)throws Exception {
         Map<String,byte[]> bytes=new ConcurrentHashMap<>();
         ClassFileTransformer observer=new ClassFileTransformer(){@Override public byte[] transform(ClassLoader l,String n,Class<?> t,ProtectionDomain d,byte[] b){if(t!=null&&targets.get(n)==t)bytes.put(n,b.clone());return null;}};

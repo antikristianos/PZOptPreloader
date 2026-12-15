@@ -18,11 +18,17 @@ public final class SplitScreenPacketRepair {
     private SplitScreenPacketRepair(){ }
     public static byte[] patch(String name,byte[] bytes,String commit)throws IOException {
         if(commit==null)return bytes;
-        JSONObject profile=Pins.PROFILES.optJSONObject(commit);if(profile==null)throw new IOException("Unsupported native packet selector source: "+commit);
+        String packetProfile=NativeSource.reviewed423Commit(commit)?NativeSource.LATEST_COMMIT:commit;
+        JSONObject profile=Pins.PROFILES.optJSONObject(packetProfile);if(profile==null)throw new IOException("Unsupported native packet selector source: "+commit);
         JSONObject methods=profile.optJSONObject(name);if(methods==null)return bytes;
         ClassReader reader=new ClassReader(bytes);if(!reader.getClassName().equals(name))throw new IOException("Native packet selector identity differs");
         var actual=Compatibility.methods(bytes);
-        for(String key:methods.keySet())if(!methods.getJSONObject(key).getString("sha256").equals(actual.get(key)))throw new IOException("Unsupported native packet selector boundary: "+name+"."+key);
+        for(String key:methods.keySet()){
+            String expected=methods.getJSONObject(key).getString("sha256"), fingerprint=actual.get(key);
+            if(!expected.equals(fingerprint)&&!((NativeSource.BUILD_423_UPDATE_COMMIT.equals(commit)
+                ||NativeSource.BUILD_423_LIGHTING_COMMIT.equals(commit))&&NativeSource.rc1RepairPin(expected,fingerprint)))
+                throw new IOException("Unsupported native packet selector boundary: "+name+"."+key);
+        }
         InputCode code=new InputCode(bytes);int[] changed={0};ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
             @Override public MethodVisitor visitMethod(int a,String n,String d,String s,String[] e){

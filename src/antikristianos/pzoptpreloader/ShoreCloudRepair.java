@@ -10,7 +10,10 @@ public final class ShoreCloudRepair {
     public static byte[] patch(String name,byte[] bytes)throws IOException {
         if(!name.equals(CELL))return bytes;
         ClassReader reader=new ClassReader(bytes);
-        if(!reader.getClassName().equals(CELL)||!"7257598516e1cf2dd00beaaf5b5104c081b946217996eee67b07790ae8339da7".equals(Compatibility.methods(bytes).get(METHOD+DESC)))throw new IOException("Unsupported native shore vertex cloud boundary");
+        String expected="7257598516e1cf2dd00beaaf5b5104c081b946217996eee67b07790ae8339da7";
+        String actual=Compatibility.methods(bytes).get(METHOD+DESC);
+        if(!reader.getClassName().equals(CELL)||!expected.equals(actual)&&!NativeSource.rc1RepairPin(expected,actual))
+            throw new IOException("Unsupported native shore vertex cloud boundary");
         ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);int[] hits={0};
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){@Override public MethodVisitor visitMethod(int a,String n,String d,String s,String[] e){return new MethodVisitor(Opcodes.ASM9,super.visitMethod(a,n,d,s,e)){
             @Override public void visitMethodInsn(int op,String owner,String method,String descriptor,boolean itf){

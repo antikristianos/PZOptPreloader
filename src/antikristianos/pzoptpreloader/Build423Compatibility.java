@@ -44,6 +44,10 @@ public final class Build423Compatibility {
     // The argument identifies the currently installed input, never a fixed allow-list.
     public static boolean supportsRevision(String revision){return supportsGame()&&Objects.equals(revision,Compatibility.runtimeRevision());}
     public static boolean supports(Payload payload,String revision) {
+        return isPort(payload,revision)||supportsRevision(revision)&&NativeSource.builtFor423(payload)
+            &&NativeSource.BUILD_423_REVISION.equals(revision);
+    }
+    static boolean isPort(Payload payload,String revision) {
         return supportsRevision(revision)&&NativeSource.is(payload)&&NativeSource.LATEST_COMMIT.equals(NativeSource.sourceCommit(payload));
     }
     public static synchronized JSONObject rules()throws IOException {

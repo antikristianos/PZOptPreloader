@@ -8,6 +8,9 @@ import net.bytebuddy.jar.asm.*;
 public final class ViewpointPresentationRepair {
     private static final String MAIN="viewpoint/game/MainPhases",TICK="viewpoint/game/GameTick",LUA="viewpoint/game/LuaTimes",FRAME="viewpoint/render/FrameGenPass",SOUND="viewpoint/game/SoundLift";
     private static final String HELPER="antikristianos/pzoptpreloader/ViewpointPresentationCompatibility";
+    private static final String NATIVE_LUA="b9a9bb1faacc2e880b05baa1cff431cd54026805327747bb62fa8fce71997a84";
+    private static final String BUILD_DIFFS="viewpoint/platform/BuildDiffs";
+    private static final String NATIVE_BUILD_DIFFS="00e1ada691064c05a2442b7ce38f74133a81d704785092d99a9343a97ed994b1";
     public static final Set<String> TARGETS=Set.of(MAIN,TICK,LUA,FRAME,SOUND);
     public static final Map<String,String> RESOURCES=Map.ofEntries(
         Map.entry(MAIN,"8a2387d962da8b63087a186aea16bb453b3782c2ee56d5a0b95cfebab851b0cc"),
@@ -20,12 +23,24 @@ public final class ViewpointPresentationRepair {
         Map.entry("viewpoint/platform/PerformanceOverlay$Mode","8d29039c8ee6a299dc40c3900552a3751c339970ac9bfbf8b8ec2f3f25ff8ee9"),
         Map.entry("viewpoint/core/View","54cfb99bcc0f196196c8e22633b2051a7c40def681458daf149b0ee041e23876"));
     private ViewpointPresentationRepair() { }
+    static Map<String,String> resources()throws IOException{
+        if(!ViewpointVerifiedBridge.resourceMatches(LUA,NATIVE_LUA))return RESOURCES;
+        var resources=new HashMap<>(RESOURCES);
+        resources.put(LUA,NATIVE_LUA);
+        resources.put(BUILD_DIFFS,NATIVE_BUILD_DIFFS);
+        return resources;
+    }
     public static byte[] patch(String name,byte[] bytes)throws IOException {
         if(!TARGETS.contains(name))return bytes;ClassReader reader=new ClassReader(bytes);if(!name.equals(reader.getClassName()))throw new IOException("Presentation target identity differs");
+        boolean oldOrigin;
         try(InputStream in=ViewpointPresentationRepair.class.getClassLoader().getResourceAsStream(name+".class")){
-            if(in==null)throw new IOException("Missing original presentation resource");byte[] original=in.readAllBytes();if(!RESOURCES.get(name).equals(Compatibility.hash(original))||!Compatibility.methods(original).equals(Compatibility.methods(bytes)))throw new IOException("Changed presentation methods: "+name);
+            if(in==null)throw new IOException("Missing original presentation resource");
+            byte[] original=in.readAllBytes();String hash=Compatibility.hash(original);
+            oldOrigin=RESOURCES.get(name).equals(hash);
+            if((!oldOrigin&&(!name.equals(LUA)||!NATIVE_LUA.equals(hash)||!ViewpointVerifiedBridge.resourceMatches(BUILD_DIFFS,NATIVE_BUILD_DIFFS)))
+                ||!Compatibility.methods(original).equals(Compatibility.methods(bytes)))throw new IOException("Changed presentation methods: "+name);
         }
-        boolean origin=Build423Compatibility.supports(RuntimeState.payload,Compatibility.runtimeRevision());
+        boolean origin=oldOrigin&&name.equals(LUA)&&Build423Compatibility.supports(RuntimeState.payload,Compatibility.runtimeRevision());
         int[] sites={0,0,0};ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){@Override public MethodVisitor visitMethod(int a,String n,String d,String s,String[] e){return new MethodVisitor(Opcodes.ASM9,super.visitMethod(a,n,d,s,e)){
             private void call(String method,String desc){super.visitMethodInsn(Opcodes.INVOKESTATIC,HELPER,method,desc,false);}

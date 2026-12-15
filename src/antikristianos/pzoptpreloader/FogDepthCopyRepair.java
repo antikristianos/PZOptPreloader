@@ -22,7 +22,9 @@ public final class FogDepthCopyRepair {
     public static byte[] patch(String name,byte[] bytes)throws IOException{
         if(!TARGET.equals(name))return bytes;
         ClassReader reader=new ClassReader(bytes);
-        if(!name.equals(reader.getClassName())||!PINS.contains(Compatibility.methods(bytes).get("render"+DESC)))throw new IOException("Unsupported fog depth-copy boundary: "+name);
+        String actual=Compatibility.methods(bytes).get("render"+DESC);
+        if(!name.equals(reader.getClassName())||!PINS.contains(actual)&&PINS.stream().noneMatch(pin->NativeSource.rc1RepairPin(pin,actual)))
+            throw new IOException("Unsupported fog depth-copy boundary: "+name);
         int[] sites={0};ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
             @Override public MethodVisitor visitMethod(int a,String n,String d,String s,String[] e){

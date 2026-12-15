@@ -52,6 +52,7 @@ public final class PeekIntegration {
         // Lua initialization is the next final-list event, not a polling/retry loop.
         if(!ready)captureFinalMods();
         if(ViewpointTempFixCompatibility.completeSelection())captureFinalMods();
+        ViewpointLuaCompatibility.afterJavaMods();
         ViewpointTickCompatibility.afterJavaMods();
         ViewpointFrameCompatibility.afterJavaMods();
         ViewpointNativePresentationCompatibility.afterJavaMods();

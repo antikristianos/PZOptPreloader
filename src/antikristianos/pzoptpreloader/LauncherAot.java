@@ -36,7 +36,7 @@ public final class LauncherAot {
         if (launcher == null) { status = "manual/custom launch; no active ProjectZomboid64.json"; return; }
         try {
             Payload payload = RuntimeState.payload != null ? RuntimeState.payload : new Payload(Payload.discover());
-            Result result = prepare(launcher, Agent.configDir().resolve("PZOptPreloader/aot"),
+            Result result = prepare(launcher, RuntimeStorage.aotDirectory(launcher),
                     ManagementFactory.getRuntimeMXBean().getInputArguments(), payload.build.getProperty("commit", "unknown"));
             status = result.state(); setupNotice = result.setupNotice();
         } catch (Exception error) {
@@ -93,7 +93,7 @@ public final class LauncherAot {
         // Explicit classpath choices remain authoritative; never silently discard another directory/resource root.
         String baseClasspath = String.join(File.pathSeparator, jars);
         for (String value : retained) if (value.startsWith("-Djava.class.path=")
-                && !(owned ? InstalledClasspath.previousManagedClasspath(value.substring("-Djava.class.path=".length()), jars, cacheDirectory)
+                && !(owned ? previousManagedClasspath(value.substring("-Djava.class.path=".length()), jars, cacheDirectory)
                     : value.equals("-Djava.class.path=" + baseClasspath)))
             throw new IOException("Existing custom java.class.path needs manual AOT setup");
         retained = retained.stream().filter(value -> !value.startsWith("-Djava.class.path=")).toList();
@@ -145,6 +145,11 @@ public final class LauncherAot {
     }
 
     public static synchronized String takeSetupNotice() { String notice = setupNotice; setupNotice = null; return notice; }
+    private static boolean previousManagedClasspath(String value, List<String> jars, Path cacheDirectory) {
+        return InstalledClasspath.previousManagedClasspath(value, jars, cacheDirectory)
+            || RuntimeStorage.managingAot(cacheDirectory) && InstalledClasspath.previousManagedClasspath(value, jars,
+                Agent.configDir().resolve("PZOptPreloader/aot"));
+    }
     static boolean aotOption(String value) { return value.startsWith("-XX:AOTCache") || value.startsWith("-XX:AOTMode=") || value.startsWith("-XX:AOTConfiguration=") || value.equals("-XX:+AOTClassLinking"); }
     static boolean managedOption(String value) { return value.startsWith("-XX:AOTCacheOutput=") || value.startsWith("-XX:AOTCache=") || value.startsWith("-XX:AOTMode=") || value.equals("-XX:-AOTClassLinking") || value.equals("-XX:+AOTClassLinking") || value.equals("-Dpzoptpreloader.aotManaged=true") || value.equals("-Xlog:aot=info"); }
     private static void updateOpenLauncher(Path launcher, byte[] original, byte[] changed) throws IOException {

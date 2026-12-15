@@ -8,7 +8,6 @@ import java.security.ProtectionDomain;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.jar.JarFile;
-import me.zed_0xff.zombie_buddy.Agent;
 import net.bytebuddy.jar.asm.*;
 
 public final class RuntimeState {
@@ -29,15 +28,17 @@ public final class RuntimeState {
         server = detectServer(System.getProperty("sun.java.command", ""));
         if (!server) AotBridge.validate();
         String actual = String.valueOf(Class.forName("zombie.GitVersion").getField("REVISION").get(null));
+        RuntimeStorage.start(actual);
         if (!server) {
-            try { Installer.activatePending(SourcePaths.configDirectory(), actual); }
-            catch (IOException error) { System.err.println("[PZOptPreloader] pending update retained: " + error); }
+            try { Installer.activatePending(SourcePaths.sourceConfig(), actual); }
+            catch (IOException error) { System.err.println("[PZOptPreloader] PZO update or source cleanup deferred: " + error); }
         }
-        if (Files.isDirectory(SourcePaths.installationDirectory())) sourceUse = Installer.useSource(SourcePaths.configDirectory());
+        boolean managed = RuntimeStorage.managedConfig(SourcePaths.sourceConfig());
+        if (managed || Files.isDirectory(SourcePaths.installationDirectory())) sourceUse = Installer.useSource(SourcePaths.sourceConfig());
         Payload candidate;
         try{
             candidate=Payload.discovered();
-            if(sourceUse!=null&&!candidate.root.equals(SourcePaths.installationDirectory().toRealPath()))releaseSource();
+            if(sourceUse!=null&&!managed&&!candidate.root.equals(SourcePaths.installationDirectory().toRealPath()))releaseSource();
             candidate.prepare(actual);
         }catch(Throwable failed){releaseSource();throw failed;}
         if (server) candidate.prepareServerVehicleZones();
@@ -65,9 +66,9 @@ public final class RuntimeState {
             loaded.forEach((cls,bytes)->schemas.put(cls.getName().replace('.','/'),bytes));
             candidate.prepareEarlyEmission(schemas,server);
             for(Class<?> cls:loaded.keySet())if(candidate.selected(cls.getName().replace('.','/'),false))pending.put(cls,new LambdaAdapter.Prepared(
-                candidate.classBytes(cls.getName().replace('.','/'),server),null,null));
+                RuntimeStorage.routeWriters(cls.getName().replace('.','/'), candidate.classBytes(cls.getName().replace('.','/'),server)),null,null));
         }
-        helperJar = new JarFile(candidate.cacheJar(Agent.configDir(), server).toFile());
+        helperJar = new JarFile(candidate.writeHelperJar(RuntimeStorage.processDirectory(server), server).toFile());
         }catch(Exception failed){
             releaseSource();throw new Payload.SourceUnavailable("incompatible","Early class preparation refused: "+failed.getMessage(),candidate.root);
         }
@@ -108,6 +109,7 @@ public final class RuntimeState {
         LifeStagesTextureCompatibility.install(instrumentation);
         ViewpointSaveCompatibility.install(instrumentation);
         if(!server)try{SourceHistory.remember(candidate,actual);}catch(IOException error){System.err.println("[PZOptPreloader] original-source backup unavailable; existing snapshots retained: "+error);}
+        RuntimeStorage.ready();
     }
 
     private static void releaseSource(){
@@ -154,11 +156,11 @@ public final class RuntimeState {
             if (redefined != null || name == null || payload == null) return null;
             try {
                 if (payload.selected(name, server) && payload.hasClass(name)) {
-                    byte[] bytes = cachedClass(name);
+                    byte[] bytes = RuntimeStorage.routeWriters(name, cachedClass(name));
                     definitions.put(name, bytes); return bytes;
                 }
                 if (name.startsWith("pzopt/") && payload.hasClass(name)) {
-                    return helperBridges(name, input);
+                    return helperBridges(name, RuntimeStorage.routeWriters(name, input));
                 }
             } catch (Exception error) {
                 status = "FAILED loading " + name + ": " + error;

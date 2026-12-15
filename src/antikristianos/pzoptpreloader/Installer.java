@@ -71,8 +71,9 @@ public final class Installer {
     static void install(Path target, String revision, Consumer<Progress> progress, BooleanSupplier cancelled, Transport transport, Release offered) throws Exception {
         target = target.toAbsolutePath().normalize();
         Path parent = target.getParent();
-        Files.createDirectories(parent.resolve("PZOptPreloader"));
-        Path lockPath = parent.resolve("PZOptPreloader/install.lock");
+        Path state = SourcePaths.stateDirectory(parent);
+        Files.createDirectories(state);
+        Path lockPath = state.resolve("install.lock");
         try (FileChannel channel = FileChannel.open(lockPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
             FileLock lock;
             try { lock = channel.tryLock(); }
@@ -81,7 +82,9 @@ public final class Installer {
             try (lock) {
                 progress.accept(new Progress("checking", 0, 0, revision));
                 Release release = offered != null ? offered : findRelease(revision, transport, cancelled);
-                Path work = Files.createTempDirectory(parent.resolve("PZOptPreloader"), "install-");
+                Path staging = RuntimeStorage.managedConfig(parent) ? parent.getParent().resolve("staging") : state;
+                Files.createDirectories(staging);
+                Path work = Files.createTempDirectory(staging, "install-");
                 try {
                     Path archive = work.resolve("payload.zip");
                     download(release, archive, transport, progress, cancelled);
@@ -114,11 +117,12 @@ public final class Installer {
 
     static boolean reviewed(String revision,String sourceRevision,String commit){
         if(commit==null||commit.isBlank())return false;
-        if(Build423Compatibility.supportsRevision(revision))return NativeSource.REVISION.equals(sourceRevision)&&commit.matches("52286a9f[a-fA-F0-9]{0,32}");
+        if(Build423Compatibility.supportsRevision(revision))return NativeSource.REVISION.equals(sourceRevision)&&commit.matches("52286a9f[a-fA-F0-9]{0,32}")
+            ||revision.equals(sourceRevision)&&NativeSource.BUILD_423_REVISION.equals(sourceRevision)&&NativeSource.reviewed423Commit(commit);
         boolean legacy=commit.matches("(?:d1bbdcf[a-fA-F0-9]{0,33}|154126d0[a-fA-F0-9]{0,32})");
         return Compatibility.LEGACY.equals(sourceRevision)&&legacy
                 &&(Compatibility.LEGACY.equals(revision)||Compatibility.isCurrent(revision))
-            ||NativeSource.REVISION.equals(revision)&&revision.equals(sourceRevision)&&NativeSource.reviewedCommit(commit);
+            ||NativeSource.REVISION.equals(revision)&&revision.equals(sourceRevision)&&NativeSource.reviewedCommit(commit,sourceRevision);
     }
 
     private static Release newest(Release previous,Release candidate){
@@ -243,7 +247,7 @@ public final class Installer {
     }
 
     static SourceUse useSource(Path config) throws IOException {
-        Path directory = config.resolve("PZOptPreloader"); Files.createDirectories(directory);
+        Path directory = SourcePaths.stateDirectory(config); Files.createDirectories(directory);
         FileChannel channel = FileChannel.open(directory.resolve("source.lock"), StandardOpenOption.CREATE, StandardOpenOption.READ, StandardOpenOption.WRITE);
         try {
             FileLock lock = channel.tryLock(0, Long.MAX_VALUE, true);
@@ -254,8 +258,15 @@ public final class Installer {
 
     static boolean activatePending(Path config, String revision) throws IOException {
         Path pending = config.resolve("PZ_Optimization.pending");
-        if (!Files.isDirectory(pending)) return false;
-        Path directory = config.resolve("PZOptPreloader"); Files.createDirectories(directory);
+        Path target = config.resolve("PZ_Optimization");
+        boolean managed = RuntimeStorage.managedConfig(config);
+        Path directory = SourcePaths.stateDirectory(config);
+        Path previous = previousSource(config);
+        Path retiring = directory.resolve("update-retiring");
+        Path cleanup = directory.resolve("update-history-pending");
+        if (!Files.isDirectory(pending) && (!managed || !Files.exists(retiring, LinkOption.NOFOLLOW_LINKS)
+                && !Files.exists(cleanup, LinkOption.NOFOLLOW_LINKS) && (Files.exists(target) || !Files.isDirectory(previous)))) return false;
+        Files.createDirectories(directory);
         try (FileChannel installer = FileChannel.open(directory.resolve("install.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
                 FileChannel source = FileChannel.open(directory.resolve("source.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE)) {
             FileLock installLock = null, sourceLock = null;
@@ -264,9 +275,26 @@ public final class Installer {
                 if (installLock == null) return false;
                 sourceLock = source.tryLock();
                 if (sourceLock == null) return false;
-                if (!Files.isDirectory(pending)) return false;
+                if (managed && Files.exists(retiring, LinkOption.NOFOLLOW_LINKS)) {
+                    StorageMigration.plain(retiring);
+                    if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) markHistoryCleanup(cleanup);
+                    else Files.move(retiring, target);
+                }
+                if (!Files.isDirectory(pending)) {
+                    if (managed && !Files.exists(target) && Files.isDirectory(previous)) {
+                        Payload.verifiedSource(previous, revision);
+                        Files.move(previous, target);
+                    }
+                    if (managed && Files.isRegularFile(cleanup, LinkOption.NOFOLLOW_LINKS)) finishManagedUpdate(config, revision, target, retiring, cleanup);
+                    return false;
+                }
                 Payload.verifiedSource(pending, revision);
-                publish(pending, config.resolve("PZ_Optimization"));
+                if (managed) {
+                    if (Files.isRegularFile(cleanup, LinkOption.NOFOLLOW_LINKS)) finishManagedUpdate(config, revision, target, retiring, cleanup);
+                    publishManagedUpdate(pending, target, retiring);
+                    markHistoryCleanup(cleanup);
+                    finishManagedUpdate(config, revision, target, retiring, cleanup);
+                } else publish(pending, target);
                 System.out.println("[PZOptPreloader] verified pending update activated before class injection");
                 return true;
             } catch (OverlappingFileLockException busy) { return false; }
@@ -276,6 +304,59 @@ public final class Installer {
             }
         }
     }
+
+    private static void publishManagedUpdate(Path pending, Path target, Path retiring) throws IOException {
+        StorageMigration.plain(pending);
+        boolean hadActive = Files.exists(target, LinkOption.NOFOLLOW_LINKS);
+        if (hadActive) {
+            StorageMigration.plain(target);
+            Files.move(target, retiring);
+        }
+        try { Files.move(pending, target); }
+        catch (IOException failure) {
+            if (hadActive) try { Files.move(retiring, target); }
+            catch (IOException restore) { failure.addSuppressed(restore); }
+            throw failure;
+        }
+    }
+
+    private static void markHistoryCleanup(Path marker) throws IOException {
+        try { Files.createFile(marker); }
+        catch (FileAlreadyExistsException exists) { StorageMigration.plain(marker); }
+    }
+
+    private static void finishManagedUpdate(Path config, String revision, Path target, Path retiring, Path cleanup) throws IOException {
+        String current = verifiedCommit(target, revision);
+        if (current == null) throw new IOException("Updated PZO source unavailable; keeping previous sources");
+        Path previous = previousSource(config);
+        if (Files.exists(retiring, LinkOption.NOFOLLOW_LINKS)) {
+            String former = verifiedCommit(retiring, revision);
+            if (former != null && !current.equals(former)) {
+                StorageMigration.ensureDirectory(previous.getParent());
+                if (Files.exists(previous, LinkOption.NOFOLLOW_LINKS)) StorageMigration.deleteTree(previous);
+                Files.move(retiring, previous);
+            } else StorageMigration.deleteTree(retiring);
+        }
+        if (Files.exists(previous, LinkOption.NOFOLLOW_LINKS)) {
+            String previousCommit = verifiedCommit(previous, revision);
+            if (previousCommit == null || current.equals(previousCommit)) StorageMigration.deleteTree(previous);
+        }
+        Path previousPending = backupSlot(config.resolve("PZ_Optimization.pending"));
+        if (Files.exists(previousPending, LinkOption.NOFOLLOW_LINKS)) StorageMigration.deleteTree(previousPending);
+        SourceHistory.retireManagedSnapshots(config);
+        StorageMigration.plain(cleanup);
+        Files.delete(cleanup);
+        System.out.println("[PZOptPreloader] source history retired after PZ Optimization update");
+    }
+
+    private static String verifiedCommit(Path source, String revision) throws IOException {
+        if (!Files.exists(source, LinkOption.NOFOLLOW_LINKS)) return null;
+        StorageMigration.plain(source);
+        try { return new Payload(Payload.verifiedSource(source, revision)).build.getProperty("commit"); }
+        catch (Payload.SourceUnavailable invalid) { return null; }
+    }
+
+    static Path previousSource(Path config) { return backupSlot(config.resolve("PZ_Optimization")); }
 
     private static void requireSuccess(Response response) throws IOException {
         if (response.status == 403 || response.status == 429) throw new Failure("rateLimit", "GitHub HTTP " + response.status + "; retry later");
@@ -346,7 +427,14 @@ public final class Installer {
         if (Files.isSymbolicLink(target)) throw new IOException("Installation target is a symbolic link");
         Path backup = null;
         if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
-            backup = target.resolveSibling(target.getFileName() + ".backup-" + UUID.randomUUID());
+            if (RuntimeStorage.managedConfig(target.getParent())) {
+                StorageMigration.plain(target);
+                backup = backupSlot(target);
+                StorageMigration.ensureDirectory(backup.getParent());
+                if (Files.exists(backup, LinkOption.NOFOLLOW_LINKS)) StorageMigration.deleteTree(backup);
+            } else {
+                backup = target.resolveSibling(target.getFileName() + ".backup-" + UUID.randomUUID());
+            }
             Files.move(target, backup);
         }
         try { Files.move(staging, target); }
@@ -357,6 +445,10 @@ public final class Installer {
             }
             throw failure;
         }
+    }
+
+    private static Path backupSlot(Path target) {
+        return SourcePaths.stateDirectory(target.getParent()).resolve("previous").resolve(target.getFileName());
     }
 
     private static void checkCancelled(BooleanSupplier cancelled) throws InterruptedIOException {

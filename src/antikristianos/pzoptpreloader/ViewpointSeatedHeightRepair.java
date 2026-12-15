@@ -1,6 +1,7 @@
 package antikristianos.pzoptpreloader;
 
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.Map;
 import net.bytebuddy.jar.asm.*;
 
@@ -8,12 +9,20 @@ import net.bytebuddy.jar.asm.*;
 public final class ViewpointSeatedHeightRepair {
     public static final String TARGET="viewpoint/FrameFill";
     public static final String EYE="viewpoint/input/Eye";
+    private static final String CHARACTERS="viewpoint/models/Characters";
+    private static final String NATIVE_CHARACTERS="a047a8f6045ea41bdd18301b6233bb15499c3a5d12c368b67496196b55f7f9f0";
     public static final Map<String,String> RESOURCES=Map.of(
         TARGET,"7cbd4916575bbb8bc71d572bfb9b616569237e30e1c3359d350ec4fd247d9d7f",
         EYE,"586a0f54453814c7295084e6c0fa7dccbe5b5fb7fc88c52527544282bc45c2d9",
         "viewpoint/core/Frame","c8680e44de376f822d383ba5a20380ad9b7ed267b40d29908c817266195381ef",
-        "viewpoint/models/Characters","d6897f27da3e78fd844025cb58331850880159356798883f3708d6d6f7118ec8");
+        CHARACTERS,"d6897f27da3e78fd844025cb58331850880159356798883f3708d6d6f7118ec8");
     private ViewpointSeatedHeightRepair(){ }
+    static Map<String,String> resources()throws IOException{
+        if(!ViewpointVerifiedBridge.resourceMatches(CHARACTERS,NATIVE_CHARACTERS))return RESOURCES;
+        var resources=new HashMap<>(RESOURCES);
+        resources.put(CHARACTERS,NATIVE_CHARACTERS);
+        return resources;
+    }
     public static byte[] patch(String name,byte[] bytes)throws IOException{
         if(!TARGET.equals(name)&&!EYE.equals(name))return bytes;
         ClassReader reader=new ClassReader(bytes);

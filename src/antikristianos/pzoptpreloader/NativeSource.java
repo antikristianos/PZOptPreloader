@@ -11,6 +11,8 @@ import org.json.JSONObject;
 /** Exact native-source identity and final-definition filtering; never rewrites installed input. */
 public final class NativeSource {
     public static final String COMMIT="fad57862",NEXT_COMMIT="20f89d32",LATEST_COMMIT="52286a9f",REVISION="3d39148846";
+    public static final String BUILD_423_COMMIT="25212dd7", BUILD_423_UPDATE_COMMIT="a2c716a1", BUILD_423_REVISION="bda9fe80f6";
+    public static final String BUILD_423_LIGHTING_COMMIT="05e195ed";
     private static final ThreadLocal<Boolean> REPAIR=ThreadLocal.withInitial(()->false);
     private record Context(Payload payload){ }
     private static final ThreadLocal<ArrayDeque<Context>> CONTEXT=ThreadLocal.withInitial(ArrayDeque::new);
@@ -20,18 +22,38 @@ public final class NativeSource {
         if(commit==null)return null;
         if(commit.startsWith(COMMIT))return COMMIT;
         if(commit.startsWith(NEXT_COMMIT))return NEXT_COMMIT;
-        return commit.startsWith(LATEST_COMMIT)?LATEST_COMMIT:null;
+        if(commit.startsWith(LATEST_COMMIT))return LATEST_COMMIT;
+        if(commit.matches("25212dd7[a-fA-F0-9]{0,32}"))return BUILD_423_COMMIT;
+        if(commit.matches("a2c716a1[a-fA-F0-9]{0,32}"))return BUILD_423_UPDATE_COMMIT;
+        if(commit.matches("05e195ed[a-fA-F0-9]{0,32}"))return BUILD_423_LIGHTING_COMMIT;
+        return null;
     }
     static boolean reviewedCommit(String commit){return profileKey(commit)!=null;}
+    static boolean reviewed423Commit(String commit){
+        String key=profileKey(commit);
+        return is423Profile(key);
+    }
+    private static boolean is423Profile(String key){
+        return BUILD_423_COMMIT.equals(key)||BUILD_423_UPDATE_COMMIT.equals(key)||BUILD_423_LIGHTING_COMMIT.equals(key);
+    }
+    static boolean reviewedCommit(String commit,String revision){
+        String key=profileKey(commit);
+        if(key==null)return false;
+        if(is423Profile(key))return BUILD_423_REVISION.equals(revision);
+        return REVISION.equals(revision);
+    }
     public static String sourceCommit(Payload p){return p==null?null:profileKey(p.build.getProperty("commit",""));}
-    public static boolean is(Payload p){return sourceCommit(p)!=null&&REVISION.equals(p.build.getProperty("revision"));}
+    public static boolean is(Payload p){
+        return p!=null&&reviewedCommit(p.build.getProperty("commit"),p.build.getProperty("revision"));
+    }
+    public static boolean builtFor423(Payload p){return is(p)&&BUILD_423_REVISION.equals(p.build.getProperty("revision"));}
     /** Reviewed sources carrying the repairs first introduced for 20f89d32. */
-    public static boolean currentFeatures(Payload p){String key=sourceCommit(p);return is(p)&&(NEXT_COMMIT.equals(key)||LATEST_COMMIT.equals(key));}
+    public static boolean currentFeatures(Payload p){return is(p)&&!COMMIT.equals(sourceCommit(p));}
     /** Older originals retain the user's former visual exclusions. */
-    public static boolean retainLighting(Payload p){return is(p)&&LATEST_COMMIT.equals(sourceCommit(p));}
+    public static boolean retainLighting(Payload p){return builtFor423(p)||is(p)&&LATEST_COMMIT.equals(sourceCommit(p));}
     static boolean frameResource(Payload p,String name,String hash){
         if(!retainLighting(p))return false;
-        try{if(Build423Compatibility.supports(p,Compatibility.runtimeRevision())&&Build423Compatibility.frameResource(name,hash))return true;
+        try{if(Build423Compatibility.isPort(p,Compatibility.runtimeRevision())&&Build423Compatibility.frameResource(name,hash))return true;
             var resources=profile(p).optJSONObject("frameResources");var values=resources==null?null:resources.optJSONArray(name);
             if(values!=null)for(Object value:values)if(hash.equals(value))return true;return false;
         }catch(IOException error){throw new IllegalStateException(error);}
@@ -53,18 +75,22 @@ public final class NativeSource {
         if(expected.length()!=p.classes.size())throw new IOException("Native source class inventory differs");
         for(var entry:p.classes.entrySet())if(!Compatibility.hash(Files.readAllBytes(entry.getValue())).equals(expected.optString(entry.getKey())))
             throw new IOException("Native source class changed: "+entry.getKey());
-        boolean rc1=Build423Compatibility.supports(p,actual);if(rc1)Build423Compatibility.profile(p,actual);
-        if(!rc1&&!Compatibility.hash(Files.readAllBytes(Compatibility.gameJar())).equals(selected.getString("gameSha256")))throw new IOException("Native game identity differs");
+        boolean port=Build423Compatibility.isPort(p,actual);if(port)Build423Compatibility.profile(p,actual);
+        if(!port&&!Compatibility.hash(Files.readAllBytes(Compatibility.gameJar())).equals(selected.getString("gameSha256")))throw new IOException("Native game identity differs");
     }
     public static boolean enter(Payload p){boolean previous=REPAIR.get();CONTEXT.get().push(new Context(p));REPAIR.set(is(p));return previous;}
     public static void leave(boolean previous){ArrayDeque<Context> contexts=CONTEXT.get();if(!contexts.isEmpty())contexts.pop();REPAIR.set(previous);}
     static boolean currentRepair(){return REPAIR.get();}
+    static boolean build423NativeRepair(){
+        Context context=CONTEXT.get().peek();
+        return context!=null&&builtFor423(context.payload());
+    }
     static boolean rc1Repair(){Context context=CONTEXT.get().peek();return REPAIR.get()&&context!=null&&Build423Compatibility.supports(context.payload(),Compatibility.runtimeRevision());}
     static boolean rc1RepairPin(String expected,String actual){return rc1Repair()&&repairPin(expected,actual);}
     public static boolean repairPin(String previous,String actual){
         if(!REPAIR.get()||actual==null)return false;
         try{Context context=CONTEXT.get().peek();Payload payload=context==null?RuntimeState.payload:context.payload();
-            if(Build423Compatibility.supportsRevision(Compatibility.runtimeRevision()))return Build423Compatibility.supports(payload,Compatibility.runtimeRevision())&&Build423Compatibility.repairPin(previous,actual);
+            if(Build423Compatibility.isPort(payload,Compatibility.runtimeRevision()))return Build423Compatibility.repairPin(previous,actual);
             return actual.equals(profile(payload).getJSONObject("repairAliases").optString(previous));}
         catch(IOException e){throw new IllegalStateException(e);}
     }
