@@ -10,6 +10,7 @@ import org.json.*;
 /** Strict final layer over both already-verified source ports, with native hook preflight. */
 public final class OffscreenReflectionRepair {
     private static final String STATE="antikristianos/pzoptpreloader/OffscreenReflectionState";
+    private static final String MOVING="pzopt/Ssr$Moving";
     private static JSONObject pins; private static volatile boolean nativeVerified;
     private OffscreenReflectionRepair(){ }
     private static synchronized JSONObject pins() throws IOException {
@@ -35,17 +36,37 @@ public final class OffscreenReflectionRepair {
     }
     public static boolean nativeReady(){return nativeVerified&&Compatibility.developmentRuntime();}
     public static byte[] patch(String name,byte[] bytes)throws IOException {
+        if(MOVING.equals(name))return patchMoving(bytes);
         JSONObject all=pins().getJSONObject("payload");if(!all.has(name))return bytes;verifyNative();
         JSONObject expected=all.getJSONObject(name);Map<String,String> actual=Compatibility.methods(bytes);
+        if(NativeSource.build423NativeRepair()&&name.equals("pzopt/CharDraw")){
+            String cameraWalk="runWalk(Ljava/util/Set;ZZZLpzopt/CamCull$Snapshot;II)V";
+            String walk=actual.containsKey(cameraWalk)?cameraWalk:"runWalk(Ljava/util/Set;ZZZ)V";
+            expected=new JSONObject().put(walk,new JSONArray().put("e72bbbe2f8c9ce70f0e8cb687a88f7c05f3a062ece9cf6e45399e5765619cc65"));
+        }
         for(String key:expected.keySet())if(expected.getJSONArray(key).toList().stream().noneMatch(previous->RepairProfiles.matches((String)previous,actual.get(key))))throw new IOException("Unsupported offscreen source method: "+name+"."+key);
+        var targets=expected;
+        boolean movingAdmission=name.equals("pzopt/Ssr")&&NativeSource.build423NativeRepair();
         ClassReader reader=new ClassReader(bytes);if(!reader.getClassName().equals(name))throw new IOException("Offscreen source class identity");
-        int[] hits={0};ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
+        int[] hits={0,0};ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
             @Override public MethodVisitor visitMethod(int access,String method,String desc,String sig,String[] exceptions){
-                MethodVisitor out=super.visitMethod(access,method,desc,sig,exceptions);if(!expected.has(method+desc))return out;
+                MethodVisitor out=super.visitMethod(access,method,desc,sig,exceptions);
+                boolean moving=movingAdmission&&method.equals("addMoving")&&desc.equals("(Lzombie/iso/IsoMovingObject;)V");
+                if(!targets.has(method+desc)&&!moving)return out;
                 return new MethodVisitor(Opcodes.ASM9,out){
                     void call(String m,String d){super.visitMethodInsn(Opcodes.INVOKESTATIC,STATE,m,d,false);hits[0]++;}
                     @Override public void visitCode(){super.visitCode();
+                        if(moving){
+                            Label nativeAdmission=new Label();
+                            super.visitVarInsn(Opcodes.ALOAD,0);
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC,STATE,"skipNativeMoving","(Lzombie/iso/IsoMovingObject;)Z",false);
+                            super.visitJumpInsn(Opcodes.IFEQ,nativeAdmission);
+                            super.visitInsn(Opcodes.RETURN);
+                            super.visitLabel(nativeAdmission);
+                            super.visitFrame(Opcodes.F_SAME,0,null,0,null);
+                            hits[1]++;
+                        }
                         if(name.endsWith("/FBORenderCell")&&(method.equals("renderPuddles")||method.equals("renderWater"))){super.visitVarInsn(Opcodes.ALOAD,0);super.visitVarInsn(Opcodes.ILOAD,1);call("queueSources","(Ljava/lang/Object;I)V");}
 
                     }
@@ -73,12 +94,44 @@ public final class OffscreenReflectionRepair {
                         if(op==Opcodes.RETURN&&name.equals("pzopt/Ssr")){
                             if(method.equals("beforeComposite")){super.visitVarInsn(Opcodes.ILOAD,0);call("queueBegin","(I)V");}
                             else if(method.equals("chunkDraw")){super.visitVarInsn(Opcodes.ALOAD,0);call("chunkDraw","(Lzombie/core/textures/TextureDraw;)V");}
-                            else call("surfaceUniforms","()V");
+                            else if(!moving)call("surfaceUniforms","()V");
                         }super.visitInsn(op);
                     }
                 };
             }
         },0);
-        if(hits[0]==0)throw new IOException("Offscreen source call shape missing: "+name);return writer.toByteArray();
+        if(hits[0]==0||movingAdmission&&hits[1]!=1)throw new IOException("Offscreen source call shape missing: "+name);return writer.toByteArray();
+    }
+
+    private static byte[] patchMoving(byte[] bytes)throws IOException {
+        // This draw and its private shader are verified together for the current PZOpt input.
+        if(!"857c086addff03e8fb81da7f2e163109298b1935bb9a439375675e778edd22ac".equals(Compatibility.hash(bytes)))return bytes;
+        verifyNative();
+        ClassReader reader=new ClassReader(bytes);ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
+        int[] hits={0,0};
+        reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
+            @Override public MethodVisitor visitMethod(int access,String name,String desc,String sig,String[] exceptions){
+                MethodVisitor out=super.visitMethod(access,name,desc,sig,exceptions);
+                if(!name.equals("render")||!desc.equals("()V"))return out;
+                return new MethodVisitor(Opcodes.ASM9,out){
+                    @Override public void visitFieldInsn(int op,String owner,String field,String type){
+                        super.visitFieldInsn(op,owner,field,type);
+                        if(op==Opcodes.GETSTATIC&&owner.equals("pzopt/Ssr")&&field.equals("MOVING_FRAG")&&type.equals("Ljava/lang/String;")){
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC,"antikristianos/pzoptpreloader/OffscreenReflectionShaders","moving","(Ljava/lang/String;)Ljava/lang/String;",false);hits[0]++;
+                        }
+                    }
+                    @Override public void visitMethodInsn(int op,String owner,String method,String type,boolean itf){
+                        if(op==Opcodes.INVOKESTATIC&&owner.equals("org/lwjgl/opengl/GL31")&&method.equals("glDrawArraysInstanced")&&type.equals("(IIII)V")){
+                            super.visitVarInsn(Opcodes.ALOAD,0);
+                            super.visitFieldInsn(Opcodes.GETFIELD,MOVING,"frame","Lpzopt/Ssr$Frame;");
+                            super.visitFieldInsn(Opcodes.GETSTATIC,MOVING,"program","I");
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC,STATE,"drawMoving","(IIIILjava/lang/Object;I)V",false);hits[1]++;
+                        }else super.visitMethodInsn(op,owner,method,type,itf);
+                    }
+                };
+            }
+        },0);
+        if(hits[0]!=1||hits[1]!=1)throw new IOException("Moving reflection depth hook changed");
+        return writer.toByteArray();
     }
 }

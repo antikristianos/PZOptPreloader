@@ -85,7 +85,7 @@ public final class Compatibility {
     public static Map<String,byte[]> prepare(Payload payload,String actual)throws IOException {
         NativeSource.verify(payload,actual);
         if(!supports(payload,actual))throw new Payload.SourceUnavailable("incompatible","No verified adaptation for installed PZOpt/game pair");
-        boolean rc1=Build423Compatibility.supports(payload,actual);
+        boolean rc1=Build423Compatibility.isPort(payload,actual);
         JSONObject approved=actual.equals(payload.build.getProperty("revision"))?null:rc1?Build423Compatibility.profile(payload,actual):profile(payload);
         Map<String,byte[]> bytes=new TreeMap<>();
         for(var entry:payload.classes.entrySet()){

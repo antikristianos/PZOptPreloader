@@ -1,7 +1,7 @@
 name=[B42] PZ Optimization Preloader
 id=PZOptPreloader
-modversion=1.14
-description=Loads the reviewed original PZO 52286a9f on Build 42.23 through ZombieBuddy. Retains its optimizations, original Lighting options and the Preloader repairs. Keep PZ_Optimization disabled and restart the game fully after changes.
+modversion=1.15
+description=Loads reviewed PZ Optimization sources, including 05e195ed for Build 42.23.0, through ZombieBuddy. Uses managed storage for sources and AOT, and supports furniture placement and rotation with Viewpoint 0.1.7.1. Keep PZ_Optimization disabled and restart fully after changes.
 author=Antikristianos
 icon=../common/icon.png
 versionMin=42.23.0

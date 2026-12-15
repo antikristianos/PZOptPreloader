@@ -33,17 +33,17 @@
     {
       "Path": "antikristianos/pzoptpreloader/Build423Compatibility$1$1.class",
       "Size": 1443,
-      "Sha256": "8C562DDE6A9C03175058BF4310F47D3715129802D46614886BCCFDBA42568532"
+      "Sha256": "A1C4E0C9CA4736970C08A597B39416A62F8EAFC0399DD72536A814CAF25D5FDC"
     },
     {
       "Path": "antikristianos/pzoptpreloader/Build423Compatibility$1.class",
       "Size": 1191,
-      "Sha256": "C3CB2DD84EAA473A25728F21EE0A5DE577A3BFE5328FBFDC792E9B70CB262640"
+      "Sha256": "71BD403D8D93340F37D4114361C4972A0B10E39977D56908AFD05B886AA26DD7"
     },
     {
       "Path": "antikristianos/pzoptpreloader/Build423Compatibility.class",
-      "Size": 8930,
-      "Sha256": "A7612D7050FBE6FC754427E4C63DCFFF23BE92C2A6A2DFFC2137CC18D531C391"
+      "Size": 9091,
+      "Sha256": "2FC67EE02753EC08ED5EA09A037E8D9CCDA18F7738FBCD8F2C1DED3B2B56CE38"
     },
     {
       "Path": "antikristianos/pzoptpreloader/Build423Inputs.class",
@@ -53,22 +53,32 @@
     {
       "Path": "antikristianos/pzoptpreloader/BushGroundCoverage$1$1.class",
       "Size": 1263,
-      "Sha256": "B85458FADB688587030C4AB32216C5DFD16FB8CB608896084459EC7261ED6245"
+      "Sha256": "77F1573B9A524BAD032006D7F73B1F21E442AC3FF40F00404596DEAD65B1FE70"
     },
     {
       "Path": "antikristianos/pzoptpreloader/BushGroundCoverage$1.class",
       "Size": 1208,
-      "Sha256": "4AAE3A71DC89A10E79D72B1838BAF8A1A5B98555F97A5AC68796B3755040F512"
+      "Sha256": "813BB8917CDFE157D9BDCD094FD1B9F413EFF28E4743948A57DD3196B705FA97"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/BushGroundCoverage$2$1.class",
+      "Size": 2450,
+      "Sha256": "D04D4887B5417E0D3CC79E72039E0AA5AAB147144FE79887A2FD3F044AE05885"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/BushGroundCoverage$2.class",
+      "Size": 1483,
+      "Sha256": "219927C2EACC800A5BD66B590221AAA5AB36745E92FED59C367B33F1510CD8C1"
     },
     {
       "Path": "antikristianos/pzoptpreloader/BushGroundCoverage$Native.class",
       "Size": 1180,
-      "Sha256": "91E65AB59B529DB1404EF10D7ED5FEC75A600647E6A1AEECEA49451825269D3E"
+      "Sha256": "5103A4D71482986C82D9CF2658448692232A15E1D04AFF91C7AE32BABC14B5AA"
     },
     {
       "Path": "antikristianos/pzoptpreloader/BushGroundCoverage.class",
-      "Size": 3277,
-      "Sha256": "C7CE1CDD7C0A8BDB3763DADFDA8DD94A06C40B32C9ECD6DCFF72FDCD43A3B5AE"
+      "Size": 5343,
+      "Sha256": "86189845C83E7C76789C13E708C8A1F466450A1D876D089C004515FE3090C134"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ChunkHandoffLifetime.class",
@@ -112,8 +122,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/Compatibility.class",
-      "Size": 14766,
-      "Sha256": "5DC892A3C964AE8CE81E38004C8A033186016E37E74DC34EFDCB49B6984A5F9A"
+      "Size": 14785,
+      "Sha256": "6B7DDD8B8C5372C29218771B9A5355F1E02EC00314AFB4B20ABA27D13D6860A1"
     },
     {
       "Path": "antikristianos/pzoptpreloader/DeferredLuaArguments.class",
@@ -188,17 +198,17 @@
     {
       "Path": "antikristianos/pzoptpreloader/FogDepthCopyRepair$1$1.class",
       "Size": 1330,
-      "Sha256": "9221D2DFA2E3B18E700DE7F461D0C6760BA924D767C92995E7195397FB1423B3"
+      "Sha256": "EDD43626B71466D4C25992CF77FF667F302CCA9638C412DB501514BEA7E1A2A5"
     },
     {
       "Path": "antikristianos/pzoptpreloader/FogDepthCopyRepair$1.class",
       "Size": 1214,
-      "Sha256": "4BA9715A4E192D07CDC0C2EB9D66630D876D4C90761FAE7F578E3A45E82EB6FD"
+      "Sha256": "746D8DA0D1D242522144D790963D3BB4428FF50F2CA7C820AC6F408F3CBAE25D"
     },
     {
       "Path": "antikristianos/pzoptpreloader/FogDepthCopyRepair.class",
-      "Size": 2910,
-      "Sha256": "898E8EDE8A3BE4193E202EBA5237AC2B75B465D4AF1834F40AFCBFCBC175C524"
+      "Size": 3662,
+      "Sha256": "CA581B0A74AB8C7230E5E51CFD103FCF69FF644445167662A191F6E954D69BB3"
     },
     {
       "Path": "antikristianos/pzoptpreloader/HotfixCompatibility$1$1.class",
@@ -233,27 +243,27 @@
     {
       "Path": "antikristianos/pzoptpreloader/HumanVisualScratch$1.class",
       "Size": 943,
-      "Sha256": "0C02388A5ADEA1C4343395F168FA64EC34B86872B33CA9DB7E2148493E08767A"
+      "Sha256": "46AEF909DAB6608F9E752797CFB696BA80514C84FFF30CEF1324382FBA90FA2A"
     },
     {
       "Path": "antikristianos/pzoptpreloader/HumanVisualScratch$2$1.class",
       "Size": 1230,
-      "Sha256": "0E9A5DA7494711593E281F10D9DAFEEF2A34F052260A6119AF198697C0D52093"
+      "Sha256": "E90AED4491436F5EE2BCC66113BB0035096043F096C06167A69C8AA7793896CB"
     },
     {
       "Path": "antikristianos/pzoptpreloader/HumanVisualScratch$2.class",
       "Size": 1305,
-      "Sha256": "5179CC353DA54E3550C1A131CED22BE009A0A8AC58865489689B46CB019539BC"
+      "Sha256": "FE0F833E3CDDD116F1042B9C72F6A8F73BEC5B78D510BCDE2B269B1A5C597B38"
     },
     {
       "Path": "antikristianos/pzoptpreloader/HumanVisualScratch$NativeState.class",
       "Size": 2842,
-      "Sha256": "80B6CCEB773AC45660D64E80E8261894164BBC4C4432F6137B80B2F5E41BCE1A"
+      "Sha256": "03AC7FA70BA6EF831642D0F21E8FBD8DD27B2037918638C720BB2B77821347D9"
     },
     {
       "Path": "antikristianos/pzoptpreloader/HumanVisualScratch.class",
-      "Size": 5819,
-      "Sha256": "BFE48908ADFCA7E99239CD96219C18389B78BFA8D3CFA4788BD0C3FD28A379E7"
+      "Size": 5768,
+      "Sha256": "97A3189371EC3C563B203C3731F0EDCBE2912EB4E8F98D8735FB61E1B3BA2E76"
     },
     {
       "Path": "antikristianos/pzoptpreloader/InputCode$1$1.class",
@@ -292,8 +302,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/Installation.class",
-      "Size": 13220,
-      "Sha256": "B962094DA896B0427672837FF703D620ED657E4B867E8867529EE3589F9E5185"
+      "Size": 12785,
+      "Sha256": "9A15EE87094D79C1D0F107F757F62AAE01B8F7B307FEB1FB1FC7D15FF4D42731"
     },
     {
       "Path": "antikristianos/pzoptpreloader/InstalledClasspath$1.class",
@@ -343,7 +353,7 @@
     {
       "Path": "antikristianos/pzoptpreloader/Installer$SourceUse.class",
       "Size": 844,
-      "Sha256": "56B9FA6DBDDB9C18EA9A6B23684DA49895180FF59372FA6281923048478EA255"
+      "Sha256": "45E31C8DA099AC31AA16C1B1CF294FBFD428C4EF2D7A414545382DF3723044D1"
     },
     {
       "Path": "antikristianos/pzoptpreloader/Installer$Transport.class",
@@ -352,8 +362,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/Installer.class",
-      "Size": 26143,
-      "Sha256": "4AA96AD0C74F940E88987147ABBCAD2CDE262E0C26C5F7C52345EA30E9344FF2"
+      "Size": 29153,
+      "Sha256": "9D614B130152B5E7608B68C42026290C8E58651927C9EE0973986AB6D3A555EE"
     },
     {
       "Path": "antikristianos/pzoptpreloader/IssueSafetyRepair$1$1.class",
@@ -407,8 +417,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/LauncherAot.class",
-      "Size": 17607,
-      "Sha256": "DFA93176B8A2C94AB2C4ADF59DEB6CA5C09F71C2D1765EC87EE4AA011C3C9664"
+      "Size": 17946,
+      "Sha256": "34DCCCA027C9468A339623EDDBBE4E60829E697EC015E7A79B308A585829F44A"
     },
     {
       "Path": "antikristianos/pzoptpreloader/LegacySort.class",
@@ -418,17 +428,17 @@
     {
       "Path": "antikristianos/pzoptpreloader/LifeStagesTextureCompatibility$1.class",
       "Size": 2935,
-      "Sha256": "90E28CDE581AA97A9C54A23F0937A199FBABA00B7ED4974804FAE05CC2A4398E"
+      "Sha256": "8D598B18F9D733DA08CE83F002CE9C72907B9845A20B0A9AD8C4AE9CFF42BBFC"
     },
     {
       "Path": "antikristianos/pzoptpreloader/LifeStagesTextureCompatibility$2.class",
       "Size": 865,
-      "Sha256": "A29CAD89688C279388E60751CF739907E3FE2E8623184F75AD1F4073AA6AA82A"
+      "Sha256": "6842ED9FF630BC10C1CDBB8D44B52898897358C412525EE31C0DEADCF029B5AA"
     },
     {
       "Path": "antikristianos/pzoptpreloader/LifeStagesTextureCompatibility.class",
-      "Size": 6443,
-      "Sha256": "93AB2577AE9DDE1CD5A227BEC01808DDBED3A0652E597BDAFA51C3C376D6AD20"
+      "Size": 6309,
+      "Sha256": "86967E691AA0D138203315D9FD05333BE883A3D513F524101ADCDCA399B44FA3"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ListStorage.class",
@@ -483,12 +493,12 @@
     {
       "Path": "antikristianos/pzoptpreloader/NativeSource$Context.class",
       "Size": 1446,
-      "Sha256": "0D9116E5CC63694A6B70D9436C5714356480BDD0D86E3635C347B29AA7F4B43C"
+      "Sha256": "6D2440026062FAC7B320ECB55B4E2916D6A2B50DF3D8BD5D95EAA50F5C385271"
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeSource.class",
-      "Size": 9234,
-      "Sha256": "8458A06DC94A711ABB755C4B89344ABAEFB752C016AEBFCE0A9B9369847A452F"
+      "Size": 10085,
+      "Sha256": "74969FC4A1BB9163D17163F1E5C5D1954B32B0784144E935D4EB71EA5762F33F"
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeVehicleCharacters.class",
@@ -498,42 +508,42 @@
     {
       "Path": "antikristianos/pzoptpreloader/NativeVehicleCharactersRepair$1$1.class",
       "Size": 3302,
-      "Sha256": "81F9CC8D59D875A0BC6C093E68FCAD4A738F4CDD1552BB5D11933BC875A7EB97"
+      "Sha256": "994D26BB25EDDE6B080581BC7F1A88BF8A02988763D639C18E654A2DB86E9A51"
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeVehicleCharactersRepair$1.class",
       "Size": 1823,
-      "Sha256": "63D99DDAB430736CDD5E05314ADA6C6CEFFFB89E447869A99AE9D09BEC28264C"
+      "Sha256": "6E64D2F4D724EB39D4A74840A2FC7B47DB19981D3C546126EF00E6599A288884"
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeVehicleCharactersRepair$2$1.class",
       "Size": 1703,
-      "Sha256": "BC0A819277ECC0EEBFD826080E46AD5772E1CBEB841DA642352B007D930AE6F5"
+      "Sha256": "A39AB74FB46C4B27095222320889A833919715AA8881D83E6515F69D6415F9D2"
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeVehicleCharactersRepair$2$2.class",
       "Size": 3508,
-      "Sha256": "16C0B3126E5FC6344BB28BF37FF909EC4187DCC464EB5CBBD6F1206EC677927B"
+      "Sha256": "834D73E8D18D9DC1805F9DD0BDD1D9C2488BA3A079B9459C39A6548C367EC5C9"
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeVehicleCharactersRepair$2.class",
       "Size": 2146,
-      "Sha256": "E86A0058ADFF5F736DAD6C9C9ABB5787AA7066E5597368A6F25D1AD0962BCCDD"
+      "Sha256": "09BC06218885A333010B8B1F1561C8E3C3B9EDC05BDEC298CBA53FAC719B287D"
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeVehicleCharactersRepair$3$1.class",
       "Size": 1607,
-      "Sha256": "D9CBE14927AB00A0FB4F1D62BB34767B6B74AFA96E3C157A1A005637FB3D68AB"
+      "Sha256": "58BC3AA184479DCBED8479D2F47E5D6486EAB7057F9957951583C10E2C6DE5D8"
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeVehicleCharactersRepair$3.class",
       "Size": 1815,
-      "Sha256": "AE3D9603F31692C6A9CF2EE93EE6E5D405BC7404882FC3F455686F8B0EAD2E97"
+      "Sha256": "65A5D4382BD4C702090B2C7EFA264C5A687ABA64CADD9475EF54287CDF3BFB36"
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeVehicleCharactersRepair.class",
-      "Size": 6453,
-      "Sha256": "E6C4A3BB715CE4C83173D310CE8F3C6588D0C814114C28B133B2AE74E07F40B6"
+      "Size": 6494,
+      "Sha256": "8C01E3FD1E596118680A189C8DD718DA6BB97DC4574B308EF9D93F51A8BB027F"
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeVehicleReflections$NativeFlag.class",
@@ -571,74 +581,94 @@
       "Sha256": "126BC43EE9230E4EC7275F41F8DFBA63D2F2F416548FB353E390A521A38B771F"
     },
     {
+      "Path": "antikristianos/pzoptpreloader/OffscreenReflectionGpu$GroundMask.class",
+      "Size": 5541,
+      "Sha256": "0596937DB26C72F53FA47B1839059E07B2A419A9AA25623F8412EEA468BE2E98"
+    },
+    {
       "Path": "antikristianos/pzoptpreloader/OffscreenReflectionGpu$ImageBinding.class",
       "Size": 963,
-      "Sha256": "619C25D61A62892E681ECE5BE386B7036858EA8A7F3828C861F4B4D56182C658"
+      "Sha256": "2AB737C5AD904299854457909F5AD35132D9AD1D852921B6499F8D0475A8D941"
     },
     {
       "Path": "antikristianos/pzoptpreloader/OffscreenReflectionGpu$Target.class",
-      "Size": 1648,
-      "Sha256": "235F25C951083FCD52A29E4BA6AD677E0034FB3F6419D79D49903E8E9ABED32D"
+      "Size": 2382,
+      "Sha256": "A26D5B48C02992EE2C6ECD5042C0AA223A5946F3B0083A27481E7396131919F8"
     },
     {
       "Path": "antikristianos/pzoptpreloader/OffscreenReflectionGpu$Uniforms.class",
-      "Size": 2081,
-      "Sha256": "124372C3D842CB90AA0F769DF6D9BCF77E102B70AB7E44B62FDCB74F60056B86"
+      "Size": 2715,
+      "Sha256": "B4D90F424D6344A1D72EB45CB4B3D44EF805B8132B3339EF597110F3C1B2B61B"
     },
     {
       "Path": "antikristianos/pzoptpreloader/OffscreenReflectionGpu.class",
-      "Size": 16776,
-      "Sha256": "23ABD291AAA5B8EF5CB9E1AF1260A818BDA810109362C30213462F45398583C2"
+      "Size": 22263,
+      "Sha256": "BA38E200FEF7DA8775BC8A3EB46D25D27F8884CAFFC237937997749D5DDC2561"
     },
     {
       "Path": "antikristianos/pzoptpreloader/OffscreenReflectionRepair$1$1.class",
-      "Size": 3474,
-      "Sha256": "24E14D3E6879FCA3AB8ECD6ED4571287C897B0AA6D9448BAB57CB17F28D6AF0B"
+      "Size": 3933,
+      "Sha256": "7E94AEBD243CA1BAF9EFA1551F7EBCBAFB72C1F82D5BB612E0436C49848A61A8"
     },
     {
       "Path": "antikristianos/pzoptpreloader/OffscreenReflectionRepair$1.class",
-      "Size": 1814,
-      "Sha256": "44BF2D48991C1D14013D1CEEC28A7575A4E6C3E9CDBF3B28146F5969541A7854"
+      "Size": 2035,
+      "Sha256": "98C1C01EAEE9B22A4BEC348372E8B69DC3DD3F1A15FD32DB3915D347F4201A00"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/OffscreenReflectionRepair$2$1.class",
+      "Size": 2010,
+      "Sha256": "8A67E59CEAA8FE6B5267F0472ED3F73906566C9C10AB975426F85DF2D1D07037"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/OffscreenReflectionRepair$2.class",
+      "Size": 1187,
+      "Sha256": "7CB492D17420F2D30CD68138F60806C46C66B065E5F492235394A775809BE2B8"
     },
     {
       "Path": "antikristianos/pzoptpreloader/OffscreenReflectionRepair.class",
-      "Size": 6282,
-      "Sha256": "E2F9C44710C138311319052D838ED3025D11AF5736078542CD25EB9121B1B485"
+      "Size": 7533,
+      "Sha256": "0B8B895ABB5FE54E6AA6C3B146449DAEEBB8F84D8F41946DE931F4745F3E8D83"
     },
     {
       "Path": "antikristianos/pzoptpreloader/OffscreenReflectionShaders.class",
-      "Size": 11796,
-      "Sha256": "05E0361F82B2B1A45695A2DFD4349B545590667B6662A689740FAD51D8E4F6DB"
+      "Size": 16533,
+      "Sha256": "022C583B617079E97E164ECAAF34F506D715BD86B598BA541BA7D82F7A024835"
     },
     {
       "Path": "antikristianos/pzoptpreloader/OffscreenReflectionState$1.class",
       "Size": 611,
-      "Sha256": "4DA903AFB3A05B7864484B3B33BD3E809C00F48177F83037D4AD064D40746EB3"
+      "Sha256": "6DD90F53462AF8EF7FA1729F6DE5B79DA7F9DC84E0804E4C3CCAADF9ED8546FD"
     },
     {
       "Path": "antikristianos/pzoptpreloader/OffscreenReflectionState$ActorDraw.class",
-      "Size": 1257,
-      "Sha256": "9D6E69ED274231080B0FAADEEF1500F02751A233A93A717D337C8D4F28943FC2"
+      "Size": 1335,
+      "Sha256": "A8FA47798E3DD34EBF5EB19F8405FA74966D8C7F85EBA8DA99F00C5406E0932F"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/OffscreenReflectionState$CameraProjection.class",
+      "Size": 1080,
+      "Sha256": "05C4E01FE210C66032A9FAECEC7D84788F6BFC0628A20E249FFF8E4FE5B269B4"
     },
     {
       "Path": "antikristianos/pzoptpreloader/OffscreenReflectionState$Commands$1.class",
       "Size": 968,
-      "Sha256": "4E6DD879474A5287F1A4BF64EC9529DDB8E832CD8B53643F47C9C8B1438AF49E"
+      "Sha256": "0C4EE5354DED28AA471332020422337FDFEFB3C4BA02D8A4D54338502BA9A188"
     },
     {
       "Path": "antikristianos/pzoptpreloader/OffscreenReflectionState$Commands$2.class",
       "Size": 920,
-      "Sha256": "4AA38D3A261FB7FE5F2398F411D4B5AD875229906631F676E34FEF8894982B9F"
+      "Sha256": "1F0411D374ED9AE33252D470FBB755DDF98A79EE222ACB1D8E913283C3F73A77"
     },
     {
       "Path": "antikristianos/pzoptpreloader/OffscreenReflectionState$Commands.class",
-      "Size": 1672,
-      "Sha256": "5324B20681ACAB189FDD2E6921A8A689437F6D34892C828B7F50BEEC810041E6"
+      "Size": 1922,
+      "Sha256": "D57D4C2599CFE81CFF79B02A07985B5A40D66836AC23A895941743F8505FFD9E"
     },
     {
       "Path": "antikristianos/pzoptpreloader/OffscreenReflectionState.class",
-      "Size": 11286,
-      "Sha256": "2328D2BE2C463249CCFEEFD1CAD633D1C04ED84DE12DCE873025B029F8AF80CB"
+      "Size": 12935,
+      "Sha256": "50DC8614E33ECA9926D2CE167927CBE5FF71383F019FF55D544E4F5E45C00C9D"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PatchHooks$MountLua.class",
@@ -746,6 +776,11 @@
       "Sha256": "6B55AE6B36FFE2852F250F17BFD3F0109FFAACE660CE6D99121339E1782F0A11"
     },
     {
+      "Path": "antikristianos/pzoptpreloader/PatchViewpointLua.class",
+      "Size": 1171,
+      "Sha256": "B356EC552D9135F48199078AB9CA5F002A50B1775015E79E94BF6838A43EB132"
+    },
+    {
       "Path": "antikristianos/pzoptpreloader/PatchWallReflection$BeginBake.class",
       "Size": 1154,
       "Sha256": "2E038AF154927FEFDB5438D1EA77CEA11B18DFED18D53454F2F02A5A07EFF89A"
@@ -768,12 +803,12 @@
     {
       "Path": "antikristianos/pzoptpreloader/Payload$SourceUnavailable.class",
       "Size": 642,
-      "Sha256": "BD76ADA32A6CDAAB38C7CCF3F435014DE910476401D5DCF1A58931AD52EFAEA9"
+      "Sha256": "5DED8EA1370CF078BACBCAD3B9E9906934C380490AAE50E4652CCAB2EC2A8310"
     },
     {
       "Path": "antikristianos/pzoptpreloader/Payload.class",
-      "Size": 23140,
-      "Sha256": "622884F445F7A28B4601C85BC934EF1B7116F957D50EE8DF89ADCCF2B14114D2"
+      "Size": 23290,
+      "Sha256": "8B7E1B72AFC5C72BBE8827E33A4F20AE5228A662EE82981F8E8AEDD367766BA7"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PayloadFile.class",
@@ -782,8 +817,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/PeekIntegration.class",
-      "Size": 8391,
-      "Sha256": "FA1A79334E57BE901DC344D568590FF4F89F475EE97EDA83974278F91BD0224D"
+      "Size": 8465,
+      "Sha256": "0487FCD102295FA7805E9714DF3E6300CEE1BCC54F24A7E39BEE80A182F2A495"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PeekNativeApi$1$1.class",
@@ -1036,6 +1071,16 @@
       "Sha256": "9614A986B6CF5B47E992388C34FD89CDC9E66167001F43390ECE505015A3F535"
     },
     {
+      "Path": "antikristianos/pzoptpreloader/ReflectionOpenings$Opening.class",
+      "Size": 1659,
+      "Sha256": "67190C550C98DB83B3147EE382D5505933E59B5CAB9FB26799ED58B7BCC2D09A"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/ReflectionOpenings.class",
+      "Size": 4990,
+      "Sha256": "C58EEF78794EE1181E3460A76100E68EC098C625879EE0F704E8AC90F317CFB5"
+    },
+    {
       "Path": "antikristianos/pzoptpreloader/RepairProfiles.class",
       "Size": 1493,
       "Sha256": "6CA24CA34D998F3F1676B80ED3FCDDA25C8C4D468DA2BF56564864866CCF7AF0"
@@ -1083,22 +1128,37 @@
     {
       "Path": "antikristianos/pzoptpreloader/RuntimeState$1$1.class",
       "Size": 3584,
-      "Sha256": "347A076B9FE26472BB9E9C6215C917CE3FBEDE8990FC97CAAFA87D8CD3225537"
+      "Sha256": "535028CF9023C878802E242FE82FEEE8182D65BA0444284C305B7EE6B97738FC"
     },
     {
       "Path": "antikristianos/pzoptpreloader/RuntimeState$1.class",
       "Size": 1813,
-      "Sha256": "4B412CF31865FDF4B197E590AF73B74989B5486DE0BDC519F704141DAB86E5C6"
+      "Sha256": "1FFDA5A1A5093C8F7C11FE7665A7542C8B5C56920A5CEC23362F96165EDB465B"
     },
     {
       "Path": "antikristianos/pzoptpreloader/RuntimeState$Transformer.class",
-      "Size": 2303,
-      "Sha256": "82F6652C7C7DCEFF8A144EE09ADC052804646F437D411FEF9F5A9F8A71FFA197"
+      "Size": 2386,
+      "Sha256": "5298CE8EC5D91E788786246B344EA7A438981EFE1A09E38CB6900F09D0001C82"
     },
     {
       "Path": "antikristianos/pzoptpreloader/RuntimeState.class",
-      "Size": 16596,
-      "Sha256": "B2681BEBBCB74E98469D21268928B8A97732CF5D814AEC8B73E268FB1E8DE506"
+      "Size": 16838,
+      "Sha256": "F9EC059136571ACE7E9FD8F93EEFFB8E1C7945651AB77989CF840614CF771C2E"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/RuntimeStorage$1$1.class",
+      "Size": 1331,
+      "Sha256": "D4CE8FB580EBB817185FA34BA0460499F7DECC61FA850B6FC624F449AAC0E59A"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/RuntimeStorage$1.class",
+      "Size": 1163,
+      "Sha256": "878907EA143E312BDEE6433446DC06ED5A73678BFDB1D83F174E5A9A2F767535"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/RuntimeStorage.class",
+      "Size": 7567,
+      "Sha256": "2230BDAD6BCC577BEFCD1B4AA872EFAA05F17B424ECA40DF8BA2F573307EFB68"
     },
     {
       "Path": "antikristianos/pzoptpreloader/SchedulerProgressPolicy.class",
@@ -1188,17 +1248,17 @@
     {
       "Path": "antikristianos/pzoptpreloader/ShoreCloudRepair$1$1.class",
       "Size": 1568,
-      "Sha256": "BF3393183E9140C26C4C6D516411ECE9AD55BED89A7097917FF680C6F58F8327"
+      "Sha256": "FB876A8679E793037F031353691AAACB69940933D0C2D14388E22DCA632E742D"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreCloudRepair$1.class",
       "Size": 1001,
-      "Sha256": "59451FB886DD446863B8EBBB1CD4AF0BBE1E7BC3D668DD6678631A6F478ABB80"
+      "Sha256": "66D15E85B084C5E1EA754D380EF9C7A9785E84F56290E5AA5F51E54D7F6382DC"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreCloudRepair.class",
-      "Size": 2207,
-      "Sha256": "C2020E7514A65493D0BB976372667FCD69FA8963BD7F0C12FE0CA482B5216355"
+      "Size": 2361,
+      "Sha256": "AB19583B05CF39CE6CB8A603167B1805CFDF38CEDB2FC7DD4141BBCDBBE030D4"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreFloorLighting$Access.class",
@@ -1488,17 +1548,17 @@
     {
       "Path": "antikristianos/pzoptpreloader/SnowTrackTintRepair$1$1.class",
       "Size": 3558,
-      "Sha256": "C81F5FF5D7EA971F07C8DD154CD722FDF44C4E353AFA79BCB534C4CF7376375F"
+      "Sha256": "205DB9EC9EAD84DBA65304004EB6C92C946566CB1A63FAF5410B39E51CC7819B"
     },
     {
       "Path": "antikristianos/pzoptpreloader/SnowTrackTintRepair$1.class",
       "Size": 1113,
-      "Sha256": "364E678252A0A98BCBAC4FBA845E66CF4AC14F80572ADE77CF01073F0817B4A4"
+      "Sha256": "C1FA7EE47DD5A407A6484EEF705316E7CC5983E8279A55C5B769C0C986E31334"
     },
     {
       "Path": "antikristianos/pzoptpreloader/SnowTrackTintRepair.class",
-      "Size": 3305,
-      "Sha256": "CB1F2B557621C06DCA39B16DBEEDAB2D2A34E902920411D240F39B7A73D52F4F"
+      "Size": 3444,
+      "Sha256": "00BAC7CDED86EB600E3A6F1DED4FB394C6006C662915C0F427B131BC51E88E38"
     },
     {
       "Path": "antikristianos/pzoptpreloader/SourceHistory$Previous.class",
@@ -1507,13 +1567,13 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/SourceHistory.class",
-      "Size": 16805,
-      "Sha256": "EF1F660873DD5F51F3E93160012E6B23D98290E8CB7FA75C910BC8A3E21CF6C6"
+      "Size": 20295,
+      "Sha256": "E40C3111FB0821391BC78021AAC1F6AAD1D9997D877EB2CF1DA5E57FF158CF3F"
     },
     {
       "Path": "antikristianos/pzoptpreloader/SourcePaths.class",
-      "Size": 6873,
-      "Sha256": "317E174B0B554A57F02A2507574146118B3D1460E16E54FB25EC8FEC1CDA5AD1"
+      "Size": 7523,
+      "Sha256": "EE127C3C967735C841E0B8AB54159CFC860E5C2476DA99C467F3DAE0B2969116"
     },
     {
       "Path": "antikristianos/pzoptpreloader/SourcePolicy.class",
@@ -1548,22 +1608,22 @@
     {
       "Path": "antikristianos/pzoptpreloader/SplitScreenHdrRepair$1.class",
       "Size": 1117,
-      "Sha256": "6DBB215E46141CD97D6529D444AE0B70FB889E1018A4BCAC053FCA66C49F855D"
+      "Sha256": "E45ED479E9005D0A1C107BE2F8CEA30E43703996CE3063F8CB6385BA68A2BF66"
     },
     {
       "Path": "antikristianos/pzoptpreloader/SplitScreenHdrRepair$2$1.class",
       "Size": 8780,
-      "Sha256": "C8FBB78CD12A29C41B4322CC6A23BA84D659A167352F0A4B12BFC85DEE6F6748"
+      "Sha256": "C957481DC0F993890E84FEB1A4F2C445854188BBAB5ADA2FB7B3B38652BB69DF"
     },
     {
       "Path": "antikristianos/pzoptpreloader/SplitScreenHdrRepair$2$2.class",
       "Size": 1025,
-      "Sha256": "A79B24187CCF87BBA3B840AB049753F3A2688ACED13AB6ED34C92B08363B85AF"
+      "Sha256": "3B9F237B05A7ABC8CD5D4822B518AF8591363A8EC51400A494527A4AE40270DD"
     },
     {
       "Path": "antikristianos/pzoptpreloader/SplitScreenHdrRepair$2.class",
       "Size": 4384,
-      "Sha256": "AC1EA50CE621CDF54B1E571CF681AB909A00E6B195F240886EA6D64910599BFA"
+      "Sha256": "8CC3FD58A5A08C0D64F7C8678C5BD27423D5B02A4E08889969FE6DDE612630AC"
     },
     {
       "Path": "antikristianos/pzoptpreloader/SplitScreenHdrRepair$Field.class",
@@ -1577,8 +1637,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/SplitScreenHdrRepair.class",
-      "Size": 15893,
-      "Sha256": "DC204102318E9836871C2D2F10E50ADAFD2740C40EEB22342E6370E64B1A3CE4"
+      "Size": 16764,
+      "Sha256": "A3994E26DB990353BE92E8163BDFAEA1941EB5D6AB711F6176F708CF22FEE066"
     },
     {
       "Path": "antikristianos/pzoptpreloader/SplitScreenPacketPool$Leases.class",
@@ -1603,12 +1663,12 @@
     {
       "Path": "antikristianos/pzoptpreloader/SplitScreenPacketRepair$1$1.class",
       "Size": 4180,
-      "Sha256": "B7FD98904C4629040AAF66A941B961821A8630238FA9CEBB0599A05D8D84CE2E"
+      "Sha256": "BBE9918323734CFE37C0FC8909620E13963A07ADBDE51190D21A58F3CCFD930A"
     },
     {
       "Path": "antikristianos/pzoptpreloader/SplitScreenPacketRepair$1.class",
       "Size": 3200,
-      "Sha256": "230F76B60B7D5489874E99626028734B86E8CE55B3F129A18E19413D383FBD89"
+      "Sha256": "8A73A30F6E5FDD8E0D61A8E1FCA0DD754C8951D176D12CE6340F52B8DF6D4437"
     },
     {
       "Path": "antikristianos/pzoptpreloader/SplitScreenPacketRepair$Pins.class",
@@ -1617,8 +1677,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/SplitScreenPacketRepair.class",
-      "Size": 3019,
-      "Sha256": "119229EFA794E2F54922471E1ACA2EB934F96833CE9B44CE8B39C0DE1A25C4F0"
+      "Size": 3331,
+      "Sha256": "1C53935D9F8C2C42D2982A075C343CB981AC0D7C39EBF75739B68A3B976EF48B"
     },
     {
       "Path": "antikristianos/pzoptpreloader/SplitScreenShadowRepair$1$1.class",
@@ -1699,6 +1759,21 @@
       "Path": "antikristianos/pzoptpreloader/StartupScreens.class",
       "Size": 3911,
       "Sha256": "B10D907DE0809556340ADDD7552A3E1B8A8F30F3B43F82A4EBD831DF0AC48DB7"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/StorageMigration$Cleanup.class",
+      "Size": 405,
+      "Sha256": "15FDE1C9231390E8A2B52D6B3861F47CC4782DE56EDE2685BC45316ACFF5DBA3"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/StorageMigration$Phase.class",
+      "Size": 1396,
+      "Sha256": "C783C78F6E71ABFB4D856AE37E73772997ADA2D844EB88029A1DA253DEE448FD"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/StorageMigration.class",
+      "Size": 30245,
+      "Sha256": "5FCAAECCB729BC7A06D03BA3A39E612482A4CFD702E6384F860236946F294C2D"
     },
     {
       "Path": "antikristianos/pzoptpreloader/TextureSamplingRepair$1.class",
@@ -1952,23 +2027,33 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointAnimationCompatibility.class",
-      "Size": 2317,
-      "Sha256": "C30E23D6D4CAA17F1831F63880800986EB2E71B0059AE54BBAC608D86140FE13"
+      "Size": 2503,
+      "Sha256": "0BCB3BCBDEB3E6CE05592417C0EDCFBD9049807539D244C04009B9E0548C6E36"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointAnimationRepair$1$1.class",
       "Size": 3232,
-      "Sha256": "E17FF56E7FE8014757DC0E565AF61758B33E8DBBEDEB15F89E8176BB5D5B297B"
+      "Sha256": "7D9EFD37ABA26A0E5BF52D6B4EBAB13E362A35854015F6172BC15EA1BBF00EC4"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointAnimationRepair$1.class",
       "Size": 1205,
-      "Sha256": "FE56618852B7F135B2A02CBA79E762BF4C6A3C1783DB5EF8F599F3610F32443E"
+      "Sha256": "CB88FEFACD6DB186E77C3A45690E7995CDD78986644FC7DACC6B53213668BA00"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/ViewpointAnimationRepair$2$1.class",
+      "Size": 1849,
+      "Sha256": "007E19496C165881976C033C5515AA3715D8CB13E3BFC433239C145B437BD344"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/ViewpointAnimationRepair$2.class",
+      "Size": 1210,
+      "Sha256": "37A1588D7D8AB40F48A875434FF80A454CC7C6AF7A9EFCF652435BD11D6E7D5E"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointAnimationRepair.class",
-      "Size": 2233,
-      "Sha256": "08E331698605954BB2C0B4541052435E41DB5A7E29C78B45CB0BB965343DE67D"
+      "Size": 3055,
+      "Sha256": "90A1660F99BE9D6208124DEC5A0C1AAB623D9DDC02D294D394F05ED9EAF1C6F9"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointCoreCompatibility$1.class",
@@ -2086,6 +2171,26 @@
       "Sha256": "985FBEAEF9AFD6A6E0AD926A3D010D902C8EEB8947F3664447F61DC04071946E"
     },
     {
+      "Path": "antikristianos/pzoptpreloader/ViewpointLuaCompatibility$1$1.class",
+      "Size": 1230,
+      "Sha256": "87A8544450B1616DF76CF967110F7380981019BD2A015015C3CF5A6DFBE6F381"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/ViewpointLuaCompatibility$1.class",
+      "Size": 1306,
+      "Sha256": "95F30B11E2B594806AAC148DAD130B23589DB4E9E63895FA5CA69EC64FE59E0F"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/ViewpointLuaCompatibility$Repair.class",
+      "Size": 1888,
+      "Sha256": "39A3C7D552E44742ED47219492541FCFD54294B0136B430EA5223D9E90377728"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/ViewpointLuaCompatibility.class",
+      "Size": 9499,
+      "Sha256": "6B80EADCE0DE7A92ECC163A8B57D7576A82C8D051B064527AA68E4ABA0207630"
+    },
+    {
       "Path": "antikristianos/pzoptpreloader/ViewpointNativePresentationCompatibility.class",
       "Size": 4562,
       "Sha256": "860F81E3392578A700464D70B8F15D5C4581C5373018378ADA6478E37CF27306"
@@ -2152,63 +2257,63 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointPresentationCompatibility.class",
-      "Size": 7172,
-      "Sha256": "85697A62EE0AE4F93DFBC99FB8D32E75BD984E53F1B5D3F2541C9BACF9490B00"
+      "Size": 7192,
+      "Sha256": "4B054E69DCE242FEF707CCD650D85B75219FE12D5D563429732C1D67D89D6A2C"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointPresentationRepair$1$1.class",
       "Size": 5215,
-      "Sha256": "15860F0F87E95C70FEC9C2132CA37FB213AF4EA8672954CCD816D77FF6B22A25"
+      "Sha256": "3E3FF209FA09C4F4273885D2946AAD6A99FFEF57DC66E4D70104003AFDDCED4E"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointPresentationRepair$1.class",
       "Size": 1200,
-      "Sha256": "572A57435DB55AC4D58F26DA5C4CC1449CA416FA48BC90691E095F90A7D40F7B"
+      "Sha256": "4E8D491DA7346E9EDB862548E8B23F7783D78F0BA3E2FFAFCFA2A7D36D035FBD"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointPresentationRepair.class",
-      "Size": 5299,
-      "Sha256": "37D6E2F372D7849DBEE461A0233B2E8DDACA69750A8C64DF3FE5ACE61F425F9F"
+      "Size": 6187,
+      "Sha256": "F2D13825F3E1C552B45C151CCC8443E70509D854F1617DEBEA0FBF631C9662FB"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointSaveCompatibility$1.class",
-      "Size": 2522,
-      "Sha256": "4F0196D76E7F21AAC44AE64D2314E2540433961F4757CBA122B47CC4F6ED26BB"
+      "Size": 2917,
+      "Sha256": "96D49BD40752DEA5E1039A654959938EC90D6CF6DAFCBF56DC764D0820CDA35B"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointSaveCompatibility$2$1.class",
       "Size": 1469,
-      "Sha256": "334069FCAD5C49BD8E8A83E5E497771C7489458B0ADA12FE17E4CBD8DE41C8DF"
+      "Sha256": "65455C30F1E5EE77FD2E4201502A7A5B1CDF720E1295D805A1658B4CDB787DF7"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointSaveCompatibility$2.class",
       "Size": 996,
-      "Sha256": "E1F800304CD4956C979F9B10A6B1E803AC767715114AB1438C1ED34228E8BC90"
+      "Sha256": "92FF7777D336271AF615F06AD6CC3EA1A32A4CE87B6C516849ED3D3BA645B88B"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointSaveCompatibility.class",
-      "Size": 1905,
-      "Sha256": "467A3B2C5D788030E8D6810A4E729A343C56BEF4C8D966B310A8C14F4E5515EA"
+      "Size": 2009,
+      "Sha256": "FCFE6EBDF7195DD5EADD09BDF3C9FB467E57E49B1FDC4289E4AF68EC42F5CAD9"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointSeatedHeightCompatibility.class",
-      "Size": 3667,
-      "Sha256": "00C453BE6EA0D7CD0646CD8BBD72A91990EB3D47FEADD1B5DF18769768EF70AA"
+      "Size": 3669,
+      "Sha256": "8EEAAE43B21D6A9F1833B128DC2478E5182230B1A48A2460BFC930AF1BE386C4"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointSeatedHeightRepair$1$1.class",
       "Size": 1533,
-      "Sha256": "B0AF355F2E76D247522BE865942D6C15C9924804BE6D0FA05F2726F957641356"
+      "Sha256": "A4013C0079BCE784D05B2E56BFA7396084D86DEBD131BA85C492936B6F65B641"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointSeatedHeightRepair$1.class",
       "Size": 1795,
-      "Sha256": "F09ED4C6D3DF589BC3A5CC3C6F35D15F8EBE237DED4751EAC6D54C0F06DEA4BD"
+      "Sha256": "55DE5179FB4FFA82FDE32D523C26ACEF03D11377D8ABFC10B250A63CAB88DFF6"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointSeatedHeightRepair.class",
-      "Size": 2295,
-      "Sha256": "4B489160B0F0A28DF97957A646959A2884688B9C708E33629F1BB195AED348F0"
+      "Size": 2891,
+      "Sha256": "33C37CC6D3C80B776C88108EBB79296DCB35D8D5B02B8A9BEE414F426ED87E8B"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointSkeletonCompatibility$1.class",
@@ -2278,52 +2383,52 @@
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointTextureRepair$1$1.class",
       "Size": 2269,
-      "Sha256": "3966F8A425C8D76ED398881BC7BB501D12A5BB2B9DFB4A760DF042F71FC7B303"
+      "Sha256": "B3F5C590F2AA7D484F1DAC3C19F069AC9898E4349ED9C6D695551CE8EC306DD7"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointTextureRepair$1.class",
       "Size": 1189,
-      "Sha256": "DF1644CA02B611353A501F457EF102C953728C6EF52A618A8C038E55E16410E7"
+      "Sha256": "2C974BA4695103B5FE52B53D7FD3DD5BAA0664F52DBC012CD9D816DFAA62CC33"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointTextureRepair$2.class",
       "Size": 586,
-      "Sha256": "1D438FC995BC456FC35CEBFB54D78A48E7975FD022A955BCB656B38B2DD5B393"
+      "Sha256": "BBB95B1C8D30368253124E02C28039E9729760CC857449334D93ECCE03D53860"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointTextureRepair$3$1.class",
       "Size": 2127,
-      "Sha256": "3B09238B4100EDEF96F3C94F3ECCA97C42BA85BD89149C72576890A4DB832FB7"
+      "Sha256": "F240F1AA71CB896E74BA23DEC3FB2752508CA09AC7E7B1C441901329F7C771D4"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointTextureRepair$3.class",
       "Size": 1169,
-      "Sha256": "98EFDA03200BB2BBB4079CED9EF98221C7EBDB7912E17A5D8F3E253A967A8075"
+      "Sha256": "8971B8BE54077D861916A22AEDD55CB771F0F3104837871C0521969BEFE325F9"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointTextureRepair.class",
-      "Size": 3017,
-      "Sha256": "ECB7E7DC33521CE6B13549A769350C1294A996D37EB53788D21350F39285B68D"
+      "Size": 3070,
+      "Sha256": "118C045592518A65B9C3AB43036B7FB05AD49A0E54B22EDE7F0B13499A3BA4BD"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointTickCompatibility$1.class",
       "Size": 967,
-      "Sha256": "068A729D2C64EC25A4EE12B41874729952A07B44A82083B7140FBEA5F454DC95"
+      "Sha256": "4940E0B05C7CAB827913595573B5C53FB3BCAC8668F87F51B303BCF939833ABC"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointTickCompatibility$2$1.class",
       "Size": 1182,
-      "Sha256": "A776106651385ECB32A53DF9DFF3A86EA46F0765B032A223F6B41848D4F32C23"
+      "Sha256": "1F06939A5E0FEF32DFBA81493BD9016EB1C83C309D2C01F09BB90F9DFBEA9768"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointTickCompatibility$2.class",
       "Size": 1053,
-      "Sha256": "1A649981B59ABE3161B5A33B658A323D2210F395023A8D82D58AAB07446BCBD7"
+      "Sha256": "D36D56EE22AD95630B63D93B4A10917B16D52D5FC3FB6556E3CF81D8337DEA3E"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointTickCompatibility.class",
-      "Size": 4876,
-      "Sha256": "51CA9E2EED794BC634A38DAFC4D9EC6CA0ABE7EC5A945CFE6C113254202231F7"
+      "Size": 5043,
+      "Sha256": "73A71750809B376938A86D67197AC4D57BC3A5BD7D9F2580C8D285D9E52E60C6"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointVehicleCompatibility.class",
@@ -2403,12 +2508,12 @@
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointVerifiedBridge$1.class",
       "Size": 1195,
-      "Sha256": "9CF5F43E9F1612FB70C7930251C4A65821B618BDC160D7238F34F9975A898651"
+      "Sha256": "CAAA939E8103F408FF7AB66FF2DD7A1C781AE3ECD30F5783659320A9666D78A0"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointVerifiedBridge$2.class",
       "Size": 1728,
-      "Sha256": "5BA88B04B3BF4A0DAC7CC7F8C20BAEFF685C26679FDA29C3DC3952E91AB79D5B"
+      "Sha256": "01230FFBF2B4563C3AABAC840E5A091E85BE4E5E8F8ABF6969E5E7D0F6C2C3E8"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointVerifiedBridge$Patch.class",
@@ -2417,8 +2522,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointVerifiedBridge.class",
-      "Size": 6191,
-      "Sha256": "BBB8FFD10B6934CB3549A993B6C48009DCFB84EAEC7BB24163B379053111CECD"
+      "Size": 6603,
+      "Sha256": "8C5BA2AE4C5836D37913C4ABD9BC73B15FA34E5DF4B433B63A3AD003F1D88F24"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointWeatherCompatibility.class",
@@ -2503,102 +2608,107 @@
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionRepair$3$1.class",
       "Size": 2063,
-      "Sha256": "8D400069AB3BA7EE0399C4F824A9EC3C29BF66A664C567E691AEAB0E9AB8E379"
+      "Sha256": "50CE72FB293684CF4299756517718B5681F69F4A5351685760AD12A88DFEC2DF"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionRepair$3.class",
       "Size": 1679,
-      "Sha256": "BD5109FDD044C5DD504EF91D334983F89CE889106E5C503837350A14048343EB"
+      "Sha256": "548D4241D1DC95EF55AADE419121C09260C164E4C196772A2349460B1C003ECB"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionRepair$NativePins.class",
       "Size": 3420,
-      "Sha256": "30EB50AE361EDA93E69CCB47302CFE168A15552A8B80B6EB75DC217F71DF0B0C"
+      "Sha256": "A66F92231A200B0719B7A0D023E866FD58F398984F3BCF2721E080229BFCDEE3"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionRepair.class",
-      "Size": 9590,
-      "Sha256": "9CEAC6C46D878DEA0494829E1D2802C8E5838A3D7B3B4C6BE0749BCC170F058E"
+      "Size": 9657,
+      "Sha256": "DE18A98E588CB39A2CB6D8C28C72EF71806D3138D1DDB00D5101D96CFCFFE3E4"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionSource$1.class",
       "Size": 953,
-      "Sha256": "D9799E1A9FB64DD90C39F88625CB9FCE15FFF32B35F99484D217E185FBEE86FF"
+      "Sha256": "A79F8400B1C353965C38409F76F62870CADC2C5F0B9E130E2A8CAE50374D1E6D"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionSource$2.class",
       "Size": 1612,
-      "Sha256": "915085DFD487734C071870E9D49DA5816A2D1EB2274680FE4A624F6571625940"
+      "Sha256": "4EE3274E25EE203FA0031C8ABFB84A2F855EF228E00EAFDF8D5541ADF86F7ABF"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionSource$Access.class",
       "Size": 7077,
-      "Sha256": "720EDBBBF395B806E237617D902A568773D0867B56C28E3C98911B526A071502"
+      "Sha256": "AC5DFBD07DDA3907E6D784830ECE7149C17CE21C6C2C8E834C0A9E20FDE2C431"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionSource$Capture$1.class",
       "Size": 2771,
-      "Sha256": "FCF8B3412C2821B1994DABB4593B52A5563AA3243D0167CBE30D37EA2265654E"
+      "Sha256": "DF86B24D000CDF95D9BE7CF2458A54F2AD1249FE0BCC47D0A7E23214265850A1"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionSource$Capture$2.class",
-      "Size": 2300,
-      "Sha256": "9BB1650CCE51ACEA8FD3B6AFF8FB4CC419534B35A255D935EC59F0428F85DC50"
+      "Size": 3228,
+      "Sha256": "00C3AA1AC8E921BAA65E3AEE13350391FAC1AF45B79D577A05D3E633A4279DE1"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionSource$Capture$3.class",
-      "Size": 2171,
-      "Sha256": "C20822E83F9E4666A30F91795C24645C43845DB45BEB0B81F4C3D19C5AB46ADA"
+      "Size": 2248,
+      "Sha256": "D3FDC9E2222BDF6E3BBF3550B375D0880A9E46E33DA7FD0E7FC6F314C4F70AE2"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionSource$Capture.class",
-      "Size": 1900,
-      "Sha256": "DE94D7970D3B9C7B5077767A69E35222BC2B984204D9DB9DED518D4492B9F57B"
+      "Size": 2317,
+      "Sha256": "59AB819101BD5F5E62E5FB260DFC8F30487BCFE62676EE0C672E979E30C0D4BF"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionSource$CaptureContext.class",
       "Size": 1345,
-      "Sha256": "6C9D2F957A5AD95DE6785F7308775764466AE879D55206ABB90D178DD85B4B5D"
+      "Sha256": "51BB73B1A914CEDD9B931FC18B14675E2F70D87865BB945F6EDEF033620CA67D"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionSource$CompositeUniforms.class",
       "Size": 1539,
-      "Sha256": "BAE96DF6C1BB8EDE50865AAACB61BE7316518EB73D0B00822431625D3603A32C"
+      "Sha256": "54959DF64F7BB595C8C270D6490F63B41BEF4061522512FE35C30F3A26AEF44D"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionSource$FrameCommands.class",
       "Size": 1048,
-      "Sha256": "BC56A231BBD2565D5E20CE8FB8BF2EBE630892E0F3D4B2F83E062F6CC2698AA7"
+      "Sha256": "DAE6776EAD3EC553691CF56113F090E2217E98A0FA63C81A0A08C7B07D475305"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/WallReflectionSource$GroundEdges.class",
+      "Size": 1923,
+      "Sha256": "81BC098FE2171A51601E2EE34C6732E13DAF178F7DB5317DD8EDE4A21CDFB2FF"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionSource$Source.class",
-      "Size": 3700,
-      "Sha256": "42699883F2929BB86F78D7F785D848CB25D7CF5606A6E12451BC7D259E9BED6E"
+      "Size": 3924,
+      "Sha256": "0B5F31F678C5C58C0905375780FCC1E0852A0D043B600FBEBCBC9098716C278F"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionSource$TreeHolders.class",
       "Size": 1131,
-      "Sha256": "08D359178E92EBFB810EDC263DC2EDD856D1CF60ACC3566C4DF07EBEBEFA6E59"
+      "Sha256": "9FC04FF226EF114781CE70C926BE889DB1B21ED32E595A698B888972C01F0474"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionSource$TreeLightingTarget.class",
       "Size": 1643,
-      "Sha256": "A13A441A3B0A4E7DB4EEAAE0AFD749A17DB78ED1505B2CAFD4BB4EB36FBCE2F9"
+      "Sha256": "669BE8933ECA5314D09C4FF3ABE93A1819CE969CD074AE01D2B515326D0D89EB"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionSource$TreeMaterial.class",
       "Size": 1901,
-      "Sha256": "B1A89EE058FC3EB96BB20FA9C44FA8DBA06166F62B82FBFEAD0EE1DB8C8D653A"
+      "Sha256": "3F2D0D95866F3F0BF52B99AEE8F25E66EE3060373BE653A869AF9760CF0C2BA8"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionSource$TreeTextureState.class",
       "Size": 2078,
-      "Sha256": "F41207476CB1DA1EC42C9114816C267052B48C794998C91BA4868224B8831DFD"
+      "Sha256": "49D7C8E7CBD2454445C9156DD460447936A7B8EF4B1E2264C8CD646421673198"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WallReflectionSource.class",
-      "Size": 24640,
-      "Sha256": "217400E9748BA962E2B272E082DB60BB1DCC3FB99AFF5994405DE6D98F241114"
+      "Size": 29239,
+      "Sha256": "23D588893B7B538BB0E3F723D045A874EE1F92943C49A81652ED87D1C75D49E4"
     },
     {
       "Path": "antikristianos/pzpeek42/Diagnostics.class",
@@ -3011,14 +3121,29 @@
       "Sha256": "4D18823DF750C468F3C961E4ADA4FC2066CBC793C688E684259FB72DAD724E4D"
     },
     {
+      "Path": "antikristianos/pzoptpreloader/native-05e195ed.json",
+      "Size": 235919,
+      "Sha256": "337B8DE64094A3CA2AC612896AB05671CC2F0F058319A04404EF14830069FFF8"
+    },
+    {
       "Path": "antikristianos/pzoptpreloader/native-20f89d32.json",
       "Size": 210547,
       "Sha256": "2F054F36E84D093B6FEFDB10793680BDE421A87A9C029085CECFF73702FCD0EC"
     },
     {
+      "Path": "antikristianos/pzoptpreloader/native-25212dd7.json",
+      "Size": 231287,
+      "Sha256": "936275C653813B6BF4BD522321CAE0E46D6651FF3730C100B7F8B82FA3412A73"
+    },
+    {
       "Path": "antikristianos/pzoptpreloader/native-52286a9f.json",
       "Size": 211929,
       "Sha256": "7AF83E168F3997AACCC9CA11EB03D39622E566F2B2E61F3E8B8E6B2132EF6A1C"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/native-a2c716a1.json",
+      "Size": 235455,
+      "Sha256": "6219B484F9E0AF82720AB4013507A72708567E54EB2B2F0EFF5DD064BBC646F9"
     },
     {
       "Path": "antikristianos/pzoptpreloader/native-fad57862.json",
@@ -3079,8 +3204,8 @@
   "Dependencies": [
     {
       "Path": "projectzomboid.jar",
-      "Size": 68781050,
-      "Sha256": "C01E7275185421BF7F772853FC33024B111F6DAC51FF8D5FA7E2DFC02943CB16"
+      "Size": 68781008,
+      "Sha256": "88987DF1947615122EF2E565F16EA61AD8C090E32107EFED7511416CA45E436F"
     },
     {
       "Path": "ZombieBuddy.jar",

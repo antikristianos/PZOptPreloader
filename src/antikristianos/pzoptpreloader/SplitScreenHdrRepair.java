@@ -33,12 +33,17 @@ public final class SplitScreenHdrRepair {
     /** Final native-client boundary, before EarlyClassAdapter. Unknown or already repaired inputs refuse. */
     public static byte[] patch(String owner,byte[] source,String commit)throws IOException{
         if(commit==null)return source;
-        JSONObject profile=Pins.PROFILES.optJSONObject(commit);
+        boolean native423=NativeSource.reviewed423Commit(commit);
+        JSONObject profile=Pins.PROFILES.optJSONObject(native423?NativeSource.LATEST_COMMIT:commit);
         if(profile==null)throw new IOException("Unsupported native HDR source: "+commit);
         JSONObject pins=profile.optJSONObject(owner);if(pins==null)return source;
         if(!new ClassReader(source).getClassName().equals(owner))throw new IOException("Native HDR class identity differs");
         Map<String,String> expected=new TreeMap<>();for(String method:pins.keySet())expected.put(method,pins.getString(method));
-        if(!Compatibility.methods(source).equals(expected))throw new IOException("Unsupported native HDR method boundary: "+owner);
+        Map<String,String> actual=Compatibility.methods(source);
+        if(!actual.keySet().equals(expected.keySet())||expected.entrySet().stream().anyMatch(pin->{
+            String fingerprint=actual.get(pin.getKey());
+            return !pin.getValue().equals(fingerprint)&&!(native423&&NativeSource.rc1RepairPin(pin.getValue(),fingerprint));
+        }))throw new IOException("Unsupported native HDR method boundary: "+owner);
         if(!Set.of(H,L,F,P,"pzopt/HdrExposure","zombie/core/textures/TextureDraw","zombie/iso/weather/WeatherShader").contains(owner))return source;
         ClassReader reader=new ClassReader(source);ClassWriter out=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);Map<String,Field> fields=new LinkedHashMap<>();
         reader.accept(new ClassVisitor(Opcodes.ASM9){@Override public FieldVisitor visitField(int a,String n,String d,String s,Object v){if(split(owner,n))fields.put(n,new Field(a,n,d));return null;}},ClassReader.SKIP_CODE);

@@ -10,6 +10,7 @@ import net.bytebuddy.jar.asm.*;
 public final class ViewpointSaveCompatibility {
     public static final String TARGET="viewpoint/far/LodCache";
     public static final String RESOURCE="946612112e095c873fa39a94c6c37e013b29039aceeb79bf458eb965377a670c";
+    private static final String NATIVE_RESOURCE="f615dbc11c07191b504398181774732e6c06a886062c2cf88a2041832c0d33d0";
     private ViewpointSaveCompatibility(){}
     public static void install(Instrumentation instrumentation){
         if(!LifeStagesTextureCompatibility.supported())return;
@@ -17,7 +18,11 @@ public final class ViewpointSaveCompatibility {
             @Override public byte[] transform(ClassLoader loader,String name,Class<?> redefined,ProtectionDomain domain,byte[] input){
                 if(redefined!=null||!TARGET.equals(name))return null;
                 try{
-                    if(domain==null||domain.getCodeSource()==null||!"8d0d5a73227d3ba0724cab076f621435ebaed8ed2c73bfaf7d32a90b0a249e1f".equals(Compatibility.hash(Files.readAllBytes(Path.of(domain.getCodeSource().getLocation().toURI())))))throw new IOException("Unreviewed Viewpoint archive");
+                    if(domain==null||domain.getCodeSource()==null)throw new IOException("Missing Viewpoint archive provenance");
+                    String archive=Compatibility.hash(Files.readAllBytes(Path.of(domain.getCodeSource().getLocation().toURI())));
+                    // This release already reads the save name through IsoWorld.getWorld().
+                    if(ViewpointVerifiedBridge.ORIGINAL_0171.equals(archive)&&NATIVE_RESOURCE.equals(Compatibility.hash(input)))return null;
+                    if(!"8d0d5a73227d3ba0724cab076f621435ebaed8ed2c73bfaf7d32a90b0a249e1f".equals(archive))throw new IOException("Unreviewed Viewpoint archive");
                     byte[] output=patch(input);System.out.println("[PZOptPreloader/Viewpoint] reviewed LOD cache reads the native RC2 save-name getter");return output;
                 }catch(Exception|LinkageError error){System.err.println("[PZOptPreloader/Viewpoint] LOD save API bridge refused: "+error);return null;}
             }

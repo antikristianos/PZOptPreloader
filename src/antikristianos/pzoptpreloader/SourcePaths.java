@@ -98,7 +98,19 @@ public final class SourcePaths {
         }
         return List.copyOf(result);
     }
-    public static Path installationDirectory() { return configDirectory().resolve("PZ_Optimization"); }
-    public static Path pendingDirectory() { return configDirectory().resolve("PZ_Optimization.pending"); }
-    public static Path disabledMarker() { return configDirectory().resolve("PZOptPreloader/disabled"); }
+    static Path sourceConfig() { return RuntimeStorage.sourceConfig(configDirectory()); }
+    static Path stateDirectory(Path config) {
+        return RuntimeStorage.managedConfig(config) ? config.getParent().resolve("state") : config.resolve("PZOptPreloader");
+    }
+    static Path historyDirectory(Path config) {
+        return RuntimeStorage.managedConfig(config) ? config.resolve("history") : stateDirectory(config).resolve("sources");
+    }
+    public static Path installationDirectory() { return sourceConfig().resolve("PZ_Optimization"); }
+    public static Path pendingDirectory() { return sourceConfig().resolve("PZ_Optimization.pending"); }
+    public static Path disabledMarker() {
+        Path legacy = configDirectory();
+        Path managed = legacy.resolve("mod_storage/PZOptPreloader/state");
+        if (System.getProperty("pzoptpreloader.source") == null && Files.isRegularFile(managed.resolve("migration-v1"))) return managed.resolve("disabled");
+        return stateDirectory(sourceConfig()).resolve("disabled");
+    }
 }

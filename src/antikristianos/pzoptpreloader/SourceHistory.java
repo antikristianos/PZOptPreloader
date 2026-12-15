@@ -13,7 +13,7 @@ public final class SourceHistory {
     private SourceHistory(){}
     private static Path directory(Path config,String revision)throws IOException{
         if(!revision.matches("[A-Za-z0-9_-]{1,100}"))throw new IOException("Invalid game revision for source history");
-        return config.toAbsolutePath().normalize().resolve("PZOptPreloader/sources").resolve(revision);
+        return SourcePaths.historyDirectory(config.toAbsolutePath().normalize()).resolve(revision);
     }
     private static String relative(Path root,Path path)throws IOException{
         Path actual=path.toRealPath();if(!actual.startsWith(root))throw new IOException("Source file leaves its installation");
@@ -41,13 +41,16 @@ public final class SourceHistory {
         try(var files=Files.walk(actual)){for(Path file:files.sorted(Comparator.reverseOrder()).toList())Files.delete(file);}
     }
     public static void remember(Payload payload,String revision)throws IOException{
-        remember(SourcePaths.configDirectory(),payload,revision);
+        remember(SourcePaths.sourceConfig(),payload,revision);
     }
     static void remember(Path config,Payload payload,String revision)throws IOException{
+        if(RuntimeStorage.managedConfig(config))return;
         Path base=directory(config,revision);Files.createDirectories(base);
         try(FileChannel channel=FileChannel.open(base.resolve("history.lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE)){
             FileLock lock;try{lock=channel.tryLock();}catch(OverlappingFileLockException busy){return;}if(lock==null)return;
             try(lock){
+                Properties latest=properties(base.resolve("latest.properties"));
+                Path receipt=payload.root.resolve("pzoptpreloader-release.properties");
                 SortedMap<String,Path> files=new TreeMap<>();
                 for(Path path:payload.classes.values())files.put(relative(payload.root,path),path);
                 // Runtime media may already point at generated exclusion/cache files; retain original bytes only.
@@ -66,7 +69,7 @@ public final class SourceHistory {
                         if(Payload.runtimeFile(payload.root.relativize(file).toString().replace('\\','/')))files.put(relative(payload.root,file),file);
                     }
                 }
-                Path receipt=payload.root.resolve("pzoptpreloader-release.properties");if(Files.isRegularFile(receipt))files.put(receipt.getFileName().toString(),receipt);
+                if(Files.isRegularFile(receipt))files.put(receipt.getFileName().toString(),receipt);
                 Path stage=Files.createTempDirectory(base,".stage-");
                 try{
                     Path copied=Files.createDirectory(stage.resolve("payload"));JSONObject hashes=new JSONObject();StringBuilder identity=new StringBuilder();
@@ -91,7 +94,7 @@ public final class SourceHistory {
                     Path destination=base.resolve(id);
                     if(Files.exists(destination))load(base,id,revision);
                     else Files.move(stage,destination);
-                    Properties latest=properties(base.resolve("latest.properties"));String old=latest.getProperty("snapshot");
+                    String old=latest.getProperty("snapshot");
                     if(old!=null&&!old.equals(id))latest.setProperty("previous",old);
                     latest.setProperty("snapshot",id);atomicProperties(base.resolve("latest.properties"),latest);
                     System.out.println("[PZOptPreloader] original source retained after injection: "+label);
@@ -113,6 +116,8 @@ public final class SourceHistory {
         Payload.verifiedSource(payload,revision);return new Previous(payload.toRealPath(),id,meta.getString("label"));
     }
     public static Previous previous(Path config,String revision)throws IOException{
+        Previous installed=installedPrevious(config,revision);
+        if(installed!=null)return installed;
         Path base=directory(config,revision);Properties index=properties(base.resolve("latest.properties"));IOException failed=null;
         for(String key:List.of("snapshot","previous")){
             String id=index.getProperty(key);if(id==null)continue;
@@ -120,9 +125,34 @@ public final class SourceHistory {
         }
         if(failed!=null)throw failed;return null;
     }
+
+    private static Previous installedPrevious(Path config,String revision)throws IOException{
+        if(!RuntimeStorage.managedConfig(config))return null;
+        Path slot=Installer.previousSource(config);
+        if(!Files.isDirectory(slot,LinkOption.NOFOLLOW_LINKS))return null;
+        StorageMigration.plain(slot);
+        Path verified;
+        try{verified=Payload.verifiedSource(slot,revision);}
+        catch(Payload.SourceUnavailable invalid){return null;}
+        return new Previous(verified,rejectedToken(verified),Installer.installedLabel(new Payload(verified)));
+    }
+
+    private static Previous loadPrevious(Path config,String revision,String id)throws IOException{
+        Previous installed=installedPrevious(config,revision);
+        if(installed!=null&&installed.id.equals(id))return installed;
+        return load(directory(config,revision),id,revision);
+    }
+
+    private static Path metadata(Path config,String revision,String file)throws IOException{
+        Path legacy=directory(config,revision);
+        return RuntimeStorage.managedConfig(config)
+            ? SourcePaths.stateDirectory(config).resolve("source-selection").resolve(legacy.getFileName()).resolve(file)
+            : legacy.resolve(file);
+    }
     /** Bind fallback to the exact rejected source; a newer compatible input always wins normal discovery. */
-    static String rejectedToken(Path source)throws IOException{
-        Path root=source.toAbsolutePath().normalize();StringBuilder identity=new StringBuilder(root.toString());
+    static String rejectedToken(Path source)throws IOException{return rejectedToken(source,source.toAbsolutePath().normalize());}
+    private static String rejectedToken(Path source,Path identityRoot)throws IOException{
+        Path root=source.toAbsolutePath().normalize();StringBuilder identity=new StringBuilder(identityRoot.toString());
         Path build=root.resolve("pzopt/build-info.properties");
         if(Files.isRegularFile(build)){
             List<Path> files;try(var paths=Files.walk(root)){files=paths.filter(Files::isRegularFile).filter(p->p.toString().endsWith(".class")||p.equals(build)||p.getFileName().toString().equals("pzopt-files.txt")).sorted().limit(10001).toList();}
@@ -137,14 +167,21 @@ public final class SourceHistory {
     public static void choose(Path config,String revision,Payload.SourceUnavailable failure,Previous previous)throws IOException{
         if(failure.candidate==null)throw new IOException("No rejected source identity for previous-version selection");
         // Revalidate the exact chosen version before publishing a next-start selection.
-        Path base=directory(config,revision);load(base,previous.id,revision);Properties selection=new Properties();
+        loadPrevious(config,revision,previous.id);Properties selection=new Properties();
         selection.setProperty("rejected",rejectedToken(failure.candidate));selection.setProperty("snapshot",previous.id);
-        atomicProperties(base.resolve("selection.properties"),selection);
+        atomicProperties(metadata(config,revision,"selection.properties"),selection);
     }
     static Path selected(Path config,String revision,Collection<Payload.SourceUnavailable> failures)throws IOException{
-        Path base=directory(config,revision);Properties selection=properties(base.resolve("selection.properties"));String wanted=selection.getProperty("rejected"),id=selection.getProperty("snapshot");
+        Properties selection=properties(metadata(config,revision,"selection.properties"));
+        if(selection.isEmpty()&&RuntimeStorage.managedConfig(config))selection=properties(directory(config,revision).resolve("selection.properties"));
+        String wanted=selection.getProperty("rejected"),id=selection.getProperty("snapshot");
         if(wanted==null||id==null)return null;
-        for(var failure:failures)if(failure.candidate!=null&&wanted.equals(rejectedToken(failure.candidate)))return load(base,id,revision).root;
+        for(var failure:failures){
+            if(failure.candidate==null)continue;
+            if(wanted.equals(rejectedToken(failure.candidate)))return loadPrevious(config,revision,id).root;
+            if(RuntimeStorage.managedConfig(config)&&failure.candidate.toAbsolutePath().normalize().equals(config.resolve("PZ_Optimization"))
+                &&wanted.equals(rejectedToken(failure.candidate,canonicalLocation(SourcePaths.configDirectory().resolve("PZ_Optimization")))))return loadPrevious(config,revision,id).root;
+        }
         return null;
     }
     /** Preserve physical identity through config junctions even after an installation was moved away. */
@@ -156,21 +193,81 @@ public final class SourceHistory {
         }
         Path result=existing.toRealPath();for(Path part:missing)result=result.resolve(part);return result;
     }
-    static boolean configUpdates(Payload payload)throws IOException{return configUpdates(payload,SourcePaths.configDirectory());}
+    static boolean configUpdates(Payload payload)throws IOException{return configUpdates(payload,SourcePaths.sourceConfig());}
     static boolean configUpdates(Payload payload,Path config)throws IOException{
         Path installation=canonicalLocation(config.resolve("PZ_Optimization"));
         if(payload.root.equals(installation))return true;
-        Path base=canonicalLocation(config.resolve("PZOptPreloader/sources"));
+        if(RuntimeStorage.managedConfig(config)&&payload.root.equals(canonicalLocation(Installer.previousSource(config))))return true;
+        Path base=canonicalLocation(SourcePaths.historyDirectory(config));
         if(!payload.root.startsWith(base))return false;
         JSONObject metadata=new JSONObject(Files.readString(payload.root.getParent().resolve("snapshot.json")));
         Path origin=canonicalLocation(Path.of(metadata.getString("source")));
-        return origin.equals(installation);
+        return origin.equals(installation) || RuntimeStorage.managedConfig(config)
+            && origin.equals(canonicalLocation(SourcePaths.configDirectory().resolve("PZ_Optimization")));
     }
     public static void ignoreRelease(Path config,String revision,String digest)throws IOException{
         if(!digest.matches("[a-f0-9]{64}"))throw new IOException("Invalid rejected release digest");
-        Path path=directory(config,revision).resolve("retained-releases.properties");Properties ignored=properties(path);ignored.setProperty(digest,"keep previous");atomicProperties(path,ignored);
+        Path path=metadata(config,revision,"retained-releases.properties");Properties ignored=properties(path);ignored.setProperty(digest,"keep previous");atomicProperties(path,ignored);
     }
     public static boolean ignoredRelease(Path config,String revision,String digest)throws IOException{
-        return properties(directory(config,revision).resolve("retained-releases.properties")).containsKey(digest);
+        return properties(metadata(config,revision,"retained-releases.properties")).containsKey(digest)
+            || properties(directory(config,revision).resolve("retained-releases.properties")).containsKey(digest);
+    }
+
+    /** Run only under the install and source locks after the managed update has been published. */
+    static void retireManagedSnapshots(Path config)throws IOException{
+        Path history=SourcePaths.historyDirectory(config);
+        for(Path revision:StorageMigration.children(history)){
+            String name=revision.getFileName().toString();
+            if(!name.matches("[A-Za-z0-9_-]{1,100}")||!StorageMigration.plain(revision).isDirectory())continue;
+            Path lock=revision.resolve("history.lock");
+            if(Files.exists(lock,LinkOption.NOFOLLOW_LINKS)){
+                if(StorageMigration.plain(lock).size()!=0)continue;
+                try(FileChannel channel=FileChannel.open(lock,StandardOpenOption.WRITE,LinkOption.NOFOLLOW_LINKS);
+                    FileLock guard=channel.tryLock()){
+                    if(guard==null)throw new IOException("Previous PZO source history is still in use");
+                    retireRevision(config,revision,name);
+                    if(StorageMigration.plain(lock).size()==0)Files.delete(lock);
+                }
+            }else retireRevision(config,revision,name);
+            StorageMigration.removeEmptyDirectory(revision);
+        }
+        StorageMigration.removeEmptyDirectory(history);
+    }
+
+    private static void retireRevision(Path config,Path revision,String name)throws IOException{
+        for(Path entry:StorageMigration.children(revision)){
+            String id=entry.getFileName().toString();
+            if(!id.matches("[a-f0-9]{64}")||!StorageMigration.plain(entry).isDirectory())continue;
+            Path manifest=entry.resolve("snapshot.json");
+            if(!Files.exists(manifest,LinkOption.NOFOLLOW_LINKS)||!StorageMigration.plain(manifest).isRegularFile())continue;
+            JSONObject snapshot;
+            try{snapshot=new JSONObject(Files.readString(manifest));}catch(JSONException unknown){continue;}
+            if(id.equals(snapshot.optString("id"))&&name.equals(snapshot.optString("gameRevision"))
+                &&snapshot.optJSONObject("files")!=null&&snapshotMembersMatch(entry,manifest,snapshot.getJSONObject("files")))StorageMigration.deleteTree(entry);
+        }
+        Path old=revision.resolve("retained-releases.properties");
+        if(Files.exists(old,LinkOption.NOFOLLOW_LINKS)&&StorageMigration.plain(old).isRegularFile()){
+            Path path=metadata(config,name,old.getFileName().toString());
+            Properties merged=properties(old);merged.putAll(properties(path));atomicProperties(path,merged);
+            Files.delete(old);
+        }
+        for(String file:List.of("latest.properties","selection.properties")){
+            Path index=revision.resolve(file);
+            if(Files.exists(index,LinkOption.NOFOLLOW_LINKS)&&StorageMigration.plain(index).isRegularFile())Files.delete(index);
+        }
+    }
+
+    private static boolean snapshotMembersMatch(Path entry,Path manifest,JSONObject files)throws IOException{
+        List<Path> members=new ArrayList<>();
+        StorageMigration.collect(entry,members);
+        Path payload=entry.resolve("payload");
+        for(Path path:members){
+            if(path.equals(entry)||path.equals(manifest))continue;
+            if(!path.startsWith(payload))return false;
+            if(StorageMigration.plain(path).isRegularFile()
+                &&!files.has(payload.relativize(path).toString().replace('\\','/')))return false;
+        }
+        return true;
     }
 }

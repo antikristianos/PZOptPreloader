@@ -136,7 +136,8 @@ public final class WallReflectionRepair {
         ClassReader reader=new ClassReader(bytes);
         if(!reader.getClassName().equals(OBJECT))throw new IOException("Capture object identity changed");
         Map<String,String> methods=Compatibility.methods(bytes);
-        for(var pin:expected.entrySet())if(!pin.getValue().equals(methods.get(pin.getKey())))throw new IOException("Capture object boundary changed: "+pin.getKey());
+        for(var pin:expected.entrySet())if(!pin.getValue().equals(methods.get(pin.getKey()))&&!NativeSource.rc1RepairPin(pin.getValue(),methods.get(pin.getKey())))
+            throw new IOException("Capture object boundary changed: "+pin.getKey());
         ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);int[] hits={0};
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
             @Override public MethodVisitor visitMethod(int a,String n,String d,String s,String[] e){

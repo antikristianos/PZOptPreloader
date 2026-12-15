@@ -13,7 +13,7 @@ public final class ViewpointSeatedHeightCompatibility {
     public static synchronized void afterJavaMods(){
         if(installed||failed||!ViewpointAnimationCompatibility.selected())return;
         try{
-            installed=ViewpointVerifiedBridge.install(ViewpointSeatedHeightRepair.RESOURCES,
+            installed=ViewpointVerifiedBridge.install(ViewpointSeatedHeightRepair.resources(),
                 Set.of(ViewpointSeatedHeightRepair.TARGET,ViewpointSeatedHeightRepair.EYE),ViewpointSeatedHeightRepair::patch,()->failed=true);
             if(installed)System.out.println("[PZOptPreloader/Viewpoint] seated scene/eye excludes active DAMN sorting height");
         }catch(ClassNotFoundException|NoClassDefFoundError waiting){/* Final Java-mod boundary retries. */}

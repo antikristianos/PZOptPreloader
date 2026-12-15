@@ -33,8 +33,12 @@ final class SnowTrackTintRepair {
 
     static byte[] patch(String name, byte[] bytes) throws IOException {
         if (!targets(name)) return bytes;
-        if (!CELL.equals(name) && !PINS.get(name).equals(Compatibility.hash(bytes))) {
-            throw new IOException("Unverified ground-track input: " + name);
+        if (!CELL.equals(name)) {
+            String expected = PINS.get(name);
+            String actual = Compatibility.hash(bytes);
+            if (!expected.equals(actual) && !NativeSource.rc1RepairPin(expected, actual)) {
+                throw new IOException("Unverified ground-track input: " + name);
+            }
         }
         var reader = new ClassReader(bytes);
         var writer = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS);

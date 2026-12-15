@@ -154,6 +154,7 @@ public final class Payload {
         }
         byte[] source=baseClassBytes(name);
         if(source==null)throw new IOException("Missing prepared definition: "+name);
+        if(!server&&shoreLighting&&NativeSource.builtFor423(this))source=BushGroundCoverage.reflectionDepth(name,source);
         if(!server&&NativeSource.is(this))source=IssueSafetyRepair.patch(name,source);
         if(!server&&NativeSource.retainLighting(this)&&Build423Compatibility.supportsRevision(Compatibility.runtimeRevision()))
             source=RippleWorkerRepair.patch(name,source);
@@ -188,6 +189,10 @@ public final class Payload {
     public Path cacheJar(Path configDirectory, boolean server) throws IOException {
         Path directory = configDirectory.resolve("PZOptPreloader").resolve(Long.toString(ProcessHandle.current().pid()))
             .resolve(server ? "server" : "client");
+        return writeHelperJar(directory, server);
+    }
+
+    Path writeHelperJar(Path directory, boolean server) throws IOException {
         Files.createDirectories(directory);
         // Upstream ignores resources from a file named pzopt.jar when checking stock classes.
         Path jar = directory.resolve("pzopt.jar");
@@ -216,7 +221,7 @@ public final class Payload {
         if(explicit!=null&&!explicit.isBlank()){
             try{return verifiedSource(Path.of(explicit),revision);}
             catch(SourceUnavailable failure){
-                Path retained=SourceHistory.selected(SourcePaths.configDirectory(),revision,List.of(failure));
+                Path retained=SourceHistory.selected(SourcePaths.sourceConfig(),revision,List.of(failure));
                 if(retained!=null)return retained;throw failure;
             }
         }

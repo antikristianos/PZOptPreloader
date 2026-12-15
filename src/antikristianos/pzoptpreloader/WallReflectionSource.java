@@ -5,11 +5,13 @@ import java.lang.reflect.*;
 import java.util.*;
 import org.lwjgl.opengl.*;
 import zombie.core.SpriteRenderer;
+import zombie.core.properties.IsoPropertyType;
 import zombie.core.textures.*;
 import zombie.iso.*;
 import zombie.iso.fboRenderChunk.*;
 import zombie.iso.objects.*;
 import zombie.iso.sprite.IsoSprite;
+import zombie.iso.SpriteDetails.IsoFlagType;
 import zombie.iso.SpriteDetails.IsoObjectType;
 
 /** A physical wall layer built only while the corresponding native chunk is rebuilt. */
@@ -89,7 +91,10 @@ public final class WallReflectionSource {
         if(context.capturedOwner==owner){context.capturedOwner=null;return;}
         int player=IsoCamera.frameState.playerIndex;
         Capture command=commands().next();command.owner=owner;command.depth=owner.depth;command.colour=owner.tex;
-        command.chunk=chunk;command.width=owner.w;command.height=owner.h;command.candidates=false;command.textures.ids.clear();command.treeMaterials.clear();
+        command.chunk=chunk;command.width=owner.w;command.height=owner.h;command.candidates=false;
+        command.closedDoubleDoor=false;command.logWall=false;command.hasEdges=false;Arrays.fill(command.edges,(byte)0);
+        command.textures.ids.clear();command.treeMaterials.clear();command.openings.clear();
+        boolean checkBarriers=NativeSource.builtFor423(RuntimeState.payload);
         SpriteRenderer.instance.drawGeneric(command.begin);
         boolean previousCircle=IsoGridSquare.circleStencil,previousLowLight=IsoObject.lowLightingQualityHack;
         IsoObject previousRendered=IsoObject.lastRendered,previousPreviousRendered=IsoObject.lastRenderedRendered;
@@ -101,9 +106,22 @@ public final class WallReflectionSource {
                 IsoGridSquare square=chunk.getGridSquare(x,y,sourceLevel);if(square==null)continue;
                 List<IsoObject> objects=square.getObjects();
                 for(int i=0;i<objects.size();i++){
-                    IsoObject object=objects.get(i);if(!physical(object))continue;command.candidates=true;
-                    if(object instanceof IsoTree&&sourceTrees==null){sourceTrees=FBORenderTrees.alloc();sourceTrees.init();}
-                    captureObject(context,sourceTrees,cell,object,player);
+                    IsoObject object=objects.get(i);
+                    if(physical(object)){
+                        command.candidates=true;
+                        if(object instanceof IsoTree&&sourceTrees==null){sourceTrees=FBORenderTrees.alloc();sourceTrees.init();}
+                        captureObject(context,sourceTrees,cell,object,player);
+                        if(checkBarriers){
+                            if(!command.closedDoubleDoor&&closedDoubleDoor(object))command.closedDoubleDoor=true;
+                            if(!command.logWall&&logWall(object))command.logWall=true;
+                        }
+                    }
+                    if(checkBarriers&&sourceLevel>=0&&sourceLevel<=1){
+                        int edges=reflectionEdges(object);
+                        command.edges[y*8+x]|=(byte)(edges<<(2*sourceLevel));
+                        command.hasEdges|=edges!=0;
+                        if(edges==0&&physical(object))collectOpenings(command.openings,object,y*8+x,sourceLevel);
+                    }
                 }
             }
             if(context.treeOwner==owner)for(IsoTree tree:context.neighbourTrees){
@@ -165,6 +183,66 @@ public final class WallReflectionSource {
     private static boolean physical(IsoObject object){
         return object!=null&&object.getDoRender()&&!object.isSpriteInvisible()&&object.getSprite()!=null&&!object.getSprite().solidfloor;
     }
+    private static boolean closedDoubleDoor(IsoObject object){
+        return closedGateSegment(object)&&object.getSpriteModel()!=null;
+    }
+    private static boolean closedGateSegment(IsoObject object){
+        boolean closed=object instanceof IsoDoor door?!door.IsOpen():object instanceof IsoThumpable gate&&gate.isDoor()&&!gate.IsOpen();
+        return closed&&IsoDoor.getDoubleDoorIndex(object)>0;
+    }
+    static int reflectionEdges(IsoObject object){
+        if(object instanceof IsoDoor door)return closedOpaqueDoor(door,door.IsOpen())?(door.isNorth()?2:1):0;
+        if(object instanceof IsoThumpable thump){
+            if(thump.isCanPassThrough()||thump.isWindow())return 0;
+            if(thump.isDoor())return closedOpaqueDoor(thump,thump.IsOpen())?(thump.isNorth()?2:1):0;
+            if(logWall(thump))return thump.isNorth()?2:1;
+        }
+        IsoSprite sprite=object==null?null:object.getSprite();
+        if(sprite==null||object.isWallSE()||object instanceof IsoWindow||object instanceof IsoWindowFrame)return 0;
+        var properties=sprite.getProperties();
+        boolean west=sprite.cutW&&(properties.has(IsoFlagType.WallW)||properties.has(IsoFlagType.WallNW)||properties.has(IsoFlagType.collideW))
+            &&!properties.has(IsoFlagType.WallWTrans)&&!properties.has(IsoFlagType.WindowW)&&!properties.has(IsoFlagType.windowW)&&!properties.has(IsoFlagType.HoppableW);
+        boolean north=sprite.cutN&&(properties.has(IsoFlagType.WallN)||properties.has(IsoFlagType.WallNW)||properties.has(IsoFlagType.collideN))
+            &&!properties.has(IsoFlagType.WallNTrans)&&!properties.has(IsoFlagType.WindowN)&&!properties.has(IsoFlagType.windowN)&&!properties.has(IsoFlagType.HoppableN);
+        return (west?1:0)|(north?2:0);
+    }
+    private static boolean closedOpaqueDoor(IsoObject door,boolean open){
+        return !open&&(closedGateSegment(door)||!glazedDoor(door));
+    }
+    private static boolean glazedDoor(IsoObject door){
+        IsoSprite sprite=door.getSprite();
+        return sprite!=null&&sprite.getProperties().has(IsoPropertyType.DOOR_TRANS);
+    }
+    private static void collectOpenings(List<ReflectionOpenings.Opening> openings,IsoObject object,int tile,int level){
+        int edges=openingEdges(object);
+        if(edges==0)return;
+        Texture texture=object.getSprite().getTextureForCurrentFrame(object.getDir(),object);
+        if(texture==null)return;
+        if((edges&1)!=0)openings.add(new ReflectionOpenings.Opening(tile,2*level,texture));
+        if((edges&2)!=0)openings.add(new ReflectionOpenings.Opening(tile,2*level+1,texture));
+    }
+    static int openingEdges(IsoObject object){
+        if(object instanceof IsoDoor door)return !door.IsOpen()&&glazedDoor(door)?(door.isNorth()?2:1):0;
+        if(object instanceof IsoWindow window)return window.isNorth()?2:1;
+        if(object instanceof IsoWindowFrame frame)return frame.isNorth()?2:1;
+        if(object instanceof IsoThumpable thump){
+            if(thump.isWindow())return thump.isNorth()?2:1;
+            if(thump.isDoor())return !thump.IsOpen()&&glazedDoor(thump)?(thump.isNorth()?2:1):0;
+        }
+        var properties=object.getSprite().getProperties();
+        boolean west=properties.has(IsoFlagType.WindowW)||properties.has(IsoFlagType.windowW)
+            ||properties.has(IsoPropertyType.WINDOW_FRAME_W);
+        boolean north=properties.has(IsoFlagType.WindowN)||properties.has(IsoFlagType.windowN)
+            ||properties.has(IsoPropertyType.WINDOW_FRAME_N);
+        return (west?1:0)|(north?2:0);
+    }
+    record GroundEdges(int x,int y,byte[] tiles,Map<Integer,int[]> openings){ }
+    private static boolean logWall(IsoObject object){
+        if(!(object instanceof IsoThumpable wall)||wall.isCanPassThrough())return false;
+        // The native wall can be vaulted and still provides opaque reflection depth.
+        String sprite=wall.getSprite().getName();
+        return "carpentry_02_80".equals(sprite)||"carpentry_02_81".equals(sprite);
+    }
     private static FrameCommands commands(){
         int index=SpriteRenderer.instance.getMainStateIndex();FrameCommands[] frames=CPU.get().commands;FrameCommands commands=frames[Math.floorMod(index,frames.length)];
         long frame=SpriteRenderer.instance.states.getPopulating().time;
@@ -179,7 +257,9 @@ public final class WallReflectionSource {
         FBORenderTrees trees;
         final TreeTextureState textures=new TreeTextureState();
         final Map<IsoTree,TreeMaterial> treeMaterials=new IdentityHashMap<>();
-        int drawFbo,readFbo;boolean bound;final int[] viewport=new int[4];
+        final List<ReflectionOpenings.Opening> openings=new ArrayList<>();
+        int drawFbo,readFbo;boolean bound,closedDoubleDoor,logWall,hasEdges;
+        final byte[] edges=new byte[64];final int[] viewport=new int[4];
         final TextureDraw.GenericDrawer tree=new TextureDraw.GenericDrawer(){
             @Override public void render(){
                 Source source=renderingSource;if(!sourceGpu||source==null||failed||trees==null)return;
@@ -203,15 +283,23 @@ public final class WallReflectionSource {
             GL11.glGetIntegerv(GL11.GL_VIEWPORT,viewport);bound=false;
             try{renderingSource=failed?null:source(Capture.this);if(renderingSource!=null){
                 renderingSource.nativeFbo=drawFbo;
+                var profiles=ReflectionOpenings.bake(openings);
+                renderingSource.edges=hasEdges||!profiles.isEmpty()
+                    ?new GroundEdges(chunk.wx*8,chunk.wy*8,edges.clone(),profiles):null;
                 if(!candidates){if(renderingSource.fbo!=0)renderingSource.dropImages();renderingSource.valid=true;renderingSource.hasPixels=false;}
-                else {prepare(renderingSource);renderingSource.hasTrees|=trees!=null;GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER,renderingSource.fbo);GL11.glViewport(0,0,width,height);bound=true;}
+                else {
+                    prepare(renderingSource,closedDoubleDoor||logWall);
+                    renderingSource.hasTrees|=trees!=null;renderingSource.hasClosedDoubleDoor|=closedDoubleDoor;
+                    renderingSource.hasLogWall|=logWall;
+                    GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER,renderingSource.fbo);GL11.glViewport(0,0,width,height);bound=true;
+                }
             }}catch(Throwable error){renderingSource=null;fail(error);}
         }};
         final TextureDraw.GenericDrawer end=new TextureDraw.GenericDrawer(){@Override public void render(){
             Source completed=renderingSource;renderingSource=null;sourceGpu=false;
             if(bound){if(completed!=null&&completed.valid)completed.hasPixels=true;GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,drawFbo);GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,readFbo);GL11.glViewport(viewport[0],viewport[1],viewport[2],viewport[3]);bound=false;}
             if(completed!=null&&completed.valid){completed.rebuildQueued=false;updateTreeMaterials(completed,treeMaterials);if(completed.hasPixels)try{WallReflectionLighting.finish(completed.depth.getID(),completed.fbo,completed.depthId);}catch(Throwable error){completed.valid=false;fail(error);}}
-        }@Override public void postRender(){treeMaterials.clear();}};
+        }@Override public void postRender(){treeMaterials.clear();openings.clear();}};
     }
     /** Native full-tree drawing selects nearest filtering; keep that choice private to this source. */
     private static final class TreeTextureState {
@@ -241,8 +329,9 @@ public final class WallReflectionSource {
     }
     private static final class Source {
         final FBORenderChunk owner;final Texture depth,colour;final IsoChunk chunk;final int w,h,storageW,storageH,originalColour;
-        int fbo,colourId,depthId,nativeFbo;boolean clear=true,valid,removed,hasPixels,hasTrees;volatile boolean rebuildQueued;
+        int fbo,colourId,depthId,nativeFbo;boolean clear=true,valid,removed,hasPixels,hasTrees,hasClosedDoubleDoor,hasLogWall;volatile boolean rebuildQueued;
         final Set<IsoTree> treeMaterials=Collections.newSetFromMap(new IdentityHashMap<>());
+        GroundEdges edges;
         Source(Capture capture){owner=capture.owner;depth=capture.depth;colour=capture.colour;chunk=capture.chunk;w=capture.width;h=capture.height;storageW=colour.getWidthHW();storageH=colour.getHeightHW();originalColour=colour.getID();BY_COLOUR.put(originalColour,this);BY_DEPTH.put(depth.getID(),this);}
         void ensure(){
             if(fbo!=0)return;
@@ -300,7 +389,12 @@ public final class WallReflectionSource {
     public static void composite(TextureDraw draw){
         pendingComposite=null;
         if(failed||draw==null||draw.tex1==null||!enabled())return;
-        Source source=SOURCES.get(draw.tex1);if(source!=null){if(source.valid){if(source.hasPixels&&Access.near(draw.tex1))pendingComposite=source;}else request(source);}
+        Source source=SOURCES.get(draw.tex1);
+        if(source==null)return;
+        if(!source.valid){request(source);return;}
+        if(!Access.near(draw.tex1))return;
+        if(source.edges!=null)OffscreenReflectionGpu.groundEdges(source.edges);
+        if(source.hasPixels)pendingComposite=source;
     }
     public static int shadowTexture(int nativeDepth){Source source=BY_DEPTH.get(nativeDepth);return source!=null&&source.valid&&source.hasPixels&&!source.removed?source.depthId:0;}
     record TreeLightingTarget(int framebuffer,int colour,int depth){ }
@@ -326,8 +420,9 @@ public final class WallReflectionSource {
         CompositeUniforms uniforms=source==null?null:COMPOSITES.computeIfAbsent(program,p->new CompositeUniforms(
             GL20.glGetUniformLocation(p,"pzSsrMapC")>=0&&GL20.glGetUniformLocation(p,"chunkDepth")>=0,
             GL20.glGetUniformLocation(p,OffscreenReflectionShaders.PHYSICAL_MASK_ON)));
-        // A complete tree-containing physical snapshot owns this chunk's PPR geometry, including soft edges.
-        boolean physicalOwner=source!=null&&source.hasTrees&&uniforms.composite&&uniforms.on>=0;
+        // The camera bake must not add another reflection for a physical barrier.
+        boolean barrier=source!=null&&(source.hasClosedDoubleDoor||source.hasLogWall);
+        boolean physicalOwner=source!=null&&(source.hasTrees||barrier)&&uniforms.composite&&uniforms.on>=0;
         if(physicalOwner)GL20.glUniform1f(uniforms.on,1);
         try{
             GL12.glDrawRangeElements(mode,start,end,count,type,offset);
@@ -339,11 +434,11 @@ public final class WallReflectionSource {
         try{
             if(source.hasTrees)shade=TreeReflectionLighting.beginReplay(source.depth.getID());
             GL11.glColorMask(false,false,false,false);GL11.glDepthMask(false);GL11.glDisable(GL11.GL_DEPTH_TEST);
-            if(source.hasTrees&&uniforms.on>=0)GL20.glUniform1f(uniforms.on,2);
+            if(physicalOwner)GL20.glUniform1f(uniforms.on,2);
             GL13.glActiveTexture(GL13.GL_TEXTURE0);GL11.glBindTexture(GL11.GL_TEXTURE_2D,source.colourId);
             GL13.glActiveTexture(GL13.GL_TEXTURE1);GL11.glBindTexture(GL11.GL_TEXTURE_2D,source.depthId);GL13.glActiveTexture(GL13.GL_TEXTURE0);
             GL12.glDrawRangeElements(mode,start,end,count,type,offset);compositeDraws++;
-            if(OffscreenReflectionRepair.nativeReady())OffscreenReflectionGpu.compositeElements(mode,start,end,count,type,offset,source.hasTrees);
+            if(OffscreenReflectionRepair.nativeReady())OffscreenReflectionGpu.compositeElements(mode,start,end,count,type,offset,physicalOwner);
         }catch(Throwable error){source.valid=false;fail(error);}finally{
             if(shade!=null)shade.close();
             if(uniforms.on>=0)GL20.glUniform1f(uniforms.on,0);
@@ -401,7 +496,7 @@ public final class WallReflectionSource {
             GL13.glActiveTexture(GL13.GL_TEXTURE2);GL11.glBindTexture(GL11.GL_TEXTURE_2D,depth);GL13.glActiveTexture(active);
         }
     }
-    private static void prepare(Source source){
+    private static void prepare(Source source,boolean opaqueBarrier){
         source.ensure();if(!source.clear)return;
         int draw=GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING),read=GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
         GL11.glPushAttrib(GL11.GL_COLOR_BUFFER_BIT|GL11.GL_DEPTH_BUFFER_BIT|GL11.GL_ENABLE_BIT|GL11.GL_SCISSOR_BIT);
@@ -409,9 +504,12 @@ public final class WallReflectionSource {
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,source.fbo);GL11.glDisable(GL11.GL_SCISSOR_TEST);
             GL11.glColorMask(true,true,true,true);GL11.glDepthMask(true);GL11.glClearColor(0,0,0,0);GL11.glClearDepth(1);
             GL11.glClear(GL11.GL_COLOR_BUFFER_BIT|GL11.GL_DEPTH_BUFFER_BIT);
-            GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,draw);
-            GL30.glBlitFramebuffer(0,0,source.w,source.h,0,0,source.w,source.h,GL11.GL_DEPTH_BUFFER_BIT,GL11.GL_NEAREST);
-            source.clear=false;source.valid=true;source.hasPixels=false;source.hasTrees=false;
+            // Start the physical barrier from the same depth in both camera visibility states.
+            if(!opaqueBarrier){
+                GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,draw);
+                GL30.glBlitFramebuffer(0,0,source.w,source.h,0,0,source.w,source.h,GL11.GL_DEPTH_BUFFER_BIT,GL11.GL_NEAREST);
+            }
+            source.clear=false;source.valid=true;source.hasPixels=false;source.hasTrees=false;source.hasClosedDoubleDoor=false;source.hasLogWall=false;
         }finally{GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,draw);GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,read);GL11.glPopAttrib();}
     }    private static boolean enabled(){try{return !failed&&(Access.active()||Access.shadowActive());}catch(Throwable error){fail(error);return false;}}
     private static void fail(Throwable error){if(!failed)System.err.println("[PZOptPreloader] Physical wall reflections disabled: "+error);failed=true;}
