@@ -8,7 +8,8 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** Install new optional bridges only after resource, live-method and effective-byte checks. */
 public final class ViewpointVerifiedBridge {
-    static final String ORIGINAL_0171="912c196630a3d881f75aa393a211ee0b70637f5336aaa4cb023ca1338cddf3fa";
+    static final String WORKSHOP_ARCHIVE="5094c574ec906308dfdad8fbba67c63ba7dbbb2364f1647093fa43772082c485";
+    static final String WORKSHOP_VERSION="0.1.7.2";
     @FunctionalInterface public interface Patch { byte[] apply(String name,byte[] bytes)throws IOException; }
     private ViewpointVerifiedBridge() { }
 

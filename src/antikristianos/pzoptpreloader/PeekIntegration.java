@@ -66,6 +66,7 @@ public final class PeekIntegration {
         ViewpointPresentationCompatibility.afterJavaMods();
         AttachedWeaponCompatibility.afterJavaMods();
         ViewpointWeatherCompatibility.afterJavaMods();
+        ViewpointAreaHighlights.afterJavaMods();
         if(!selected || attemptedEpoch==epoch)return;
         attemptedEpoch=epoch;
         try {

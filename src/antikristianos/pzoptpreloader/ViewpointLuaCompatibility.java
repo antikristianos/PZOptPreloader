@@ -12,10 +12,10 @@ import zombie.gameStates.ChooseGameInfo;
 
 /** Compatibility for the reviewed Viewpoint client scripts on Build 42.23. */
 public final class ViewpointLuaCompatibility {
-    private record Repair(String script,String hash,String from,String to,int occurrences,Set<String> versions){ }
-    private static final Repair BUILDING=new Repair("Viewpoint_Build.lua",
-        "56165240c5ba69f1fb72f2da524bd4d2cd51cd1ead51a94f69e6e84972f08951",
-        "Events.OnDoTileBuilding2","Events.OnDoTileBuilding_Keyboard",3,Set.of("0.1.7.1","0.1.7.2"));
+    private static final String BUILD_SCRIPT="Viewpoint_Build.lua";
+    private static final String BUILD_SCRIPT_HASH="56165240c5ba69f1fb72f2da524bd4d2cd51cd1ead51a94f69e6e84972f08951";
+    private static final String OLD_EVENT="Events.OnDoTileBuilding2";
+    private static final String KEYBOARD_EVENT="Events.OnDoTileBuilding_Keyboard";
     private static final String BUILD_START="    turnByKeyOnly(\"ISMoveableCursor\")";
     private static final String ROTATE_MOVEABLE="""
         local function turnMoveablesByKey()
@@ -43,9 +43,6 @@ public final class ViewpointLuaCompatibility {
         end
 
         """;
-    private static final Repair VEHICLE=new Repair("Viewpoint_Interact.lua",
-        "0fae38a2a191dab6a6b5483f748676400662bdba3dea85a9885740e609a373f3",
-        "return vehicle:getBestSeat(player)","return -1",1,Set.of("0.1.7.1"));
     private static final String BUILD_DRIVER="viewpoint/building/BuildDriver";
     private static final String BUILD_DRIVER_HASH="d359678826f7d69d127fd47329a6158870f5e6a2dee00ddbaa0345dd6d59b4b5";
     private static final String BUILD_RUN="(Lzombie/iso/IsoCell;Lse/krka/kahlua/vm/KahluaTable;IIIILviewpoint/building/BuildAim$Target;)V";
@@ -92,38 +89,30 @@ public final class ViewpointLuaCompatibility {
     public static Reader reader(Reader input,ChunkOrigin origin)throws IOException{
         if(!LifeStagesTextureCompatibility.supported()||origin==null||!"Viewpoint".equals(origin.modId())||origin.filename()==null)return input;
         Path file=Path.of(origin.filename()).toAbsolutePath().normalize();
-        Repair repair=switch(file.getFileName().toString()){
-            case "Viewpoint_Build.lua"->BUILDING;
-            case "Viewpoint_Interact.lua"->VEHICLE;
-            default->null;
-        };
         // A missing mod must not trigger Vanilla's directory discovery during Lua reload.
-        if(repair==null||ZomboidFileSystem.instance.getModDir("Viewpoint")==null)return input;
+        if(!BUILD_SCRIPT.equals(file.getFileName().toString())||ZomboidFileSystem.instance.getModDir("Viewpoint")==null)return input;
         var selected=ChooseGameInfo.getModDetails("Viewpoint");
-        String version=selected==null?null:selected.getModVersion();
-        if(version==null||!repair.versions.contains(version)||!file.equals(
-            Path.of(selected.getVersionDir(),"media/lua/client",repair.script).toAbsolutePath().normalize()))return input;
+        if(selected==null||!ViewpointVerifiedBridge.WORKSHOP_VERSION.equals(selected.getModVersion())||!file.equals(
+            Path.of(selected.getVersionDir(),"media/lua/client",BUILD_SCRIPT).toAbsolutePath().normalize()))return input;
 
         StringWriter text=new StringWriter();
         input.transferTo(text);
         String source=text.toString();
-        if(!repair.hash.equals(Compatibility.hash(source.getBytes(StandardCharsets.UTF_8)))
-            ||source.split(java.util.regex.Pattern.quote(repair.from),-1).length!=repair.occurrences+1){
-            System.err.println("[PZOptPreloader/Viewpoint] unreviewed Lua input: "+repair.script);
+        if(!BUILD_SCRIPT_HASH.equals(Compatibility.hash(source.getBytes(StandardCharsets.UTF_8)))
+            ||source.split(java.util.regex.Pattern.quote(OLD_EVENT),-1).length!=4){
+            System.err.println("[PZOptPreloader/Viewpoint] unreviewed Lua input: "+BUILD_SCRIPT);
             return new StringReader(source);
         }
-        if(repair==BUILDING){
-            int start=source.indexOf(BUILD_START);
-            String drive="local function driveOnly(";
-            int driver=source.indexOf(drive);
-            if(start<0||driver<0||source.lastIndexOf(BUILD_START)!=start||source.lastIndexOf(drive)!=driver){
-                System.err.println("[PZOptPreloader/Viewpoint] unreviewed building hooks: "+repair.script);
-                return new StringReader(source);
-            }
-            source=source.replace(drive,ROTATE_MOVEABLE+drive)
-                .replace(BUILD_START,BUILD_START+"\n    turnMoveablesByKey()");
+        int start=source.indexOf(BUILD_START);
+        String drive="local function driveOnly(";
+        int driver=source.indexOf(drive);
+        if(start<0||driver<0||source.lastIndexOf(BUILD_START)!=start||source.lastIndexOf(drive)!=driver){
+            System.err.println("[PZOptPreloader/Viewpoint] unreviewed building hooks: "+BUILD_SCRIPT);
+            return new StringReader(source);
         }
-        System.out.println("[PZOptPreloader/Viewpoint] 42.23 Lua compatibility for "+repair.script);
-        return new StringReader(source.replace(repair.from,repair.to));
+        source=source.replace(drive,ROTATE_MOVEABLE+drive)
+            .replace(BUILD_START,BUILD_START+"\n    turnMoveablesByKey()");
+        System.out.println("[PZOptPreloader/Viewpoint] 42.23 Lua compatibility for "+BUILD_SCRIPT);
+        return new StringReader(source.replace(OLD_EVENT,KEYBOARD_EVENT));
     }
 }
