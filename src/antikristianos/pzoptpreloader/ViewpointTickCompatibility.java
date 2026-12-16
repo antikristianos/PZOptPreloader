@@ -18,8 +18,7 @@ public final class ViewpointTickCompatibility {
             ClassLoader loader=ViewpointTickCompatibility.class.getClassLoader();
             Class<?> advice=Class.forName("viewpoint.Patch_TickUpdate",false,loader);
             String archive=Compatibility.hash(Files.readAllBytes(Path.of(advice.getProtectionDomain().getCodeSource().getLocation().toURI())));
-            if(!"8d0d5a73227d3ba0724cab076f621435ebaed8ed2c73bfaf7d32a90b0a249e1f".equals(archive)
-                &&!ViewpointVerifiedBridge.ORIGINAL_0171.equals(archive))throw new IOException("Unreviewed Viewpoint archive");
+            if(!ViewpointVerifiedBridge.WORKSHOP_ARCHIVE.equals(archive))throw new IOException("Unreviewed Viewpoint archive");
             try(InputStream input=loader.getResourceAsStream("viewpoint/Patch_TickUpdate.class")){
                 if(input==null||!"8a110e9bb4ca798fa0599ad57c3a9a47c4f46611828a445d688c10ec730878e3".equals(Compatibility.hash(input.readAllBytes())))throw new IOException("Unreviewed original tick advice");
             }

@@ -3,16 +3,16 @@
   "Project": "PZOptPreloader",
   "Repository": "antikristianos/PZOptPreloader",
   "Branch": "main",
-  "Tag": "v1.15",
-  "ModVersion": "1.15",
+  "Tag": "v1.16",
+  "ModVersion": "1.16",
   "CollectionVersion": null,
   "WorkshopId": 3818209799,
   "WorkshopUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3818209799",
-  "UploadManifestSha256": "5AB9B36004CE2E33FC85049072E5CF1C1177E6C382253DC1AB73E7E1052D884A",
+  "UploadManifestSha256": "1FEDA4E8D1BAF4148BD0EC5E4CE980C5781E9D08D612CF4DCDCC70CAB44DB710",
   "Artifact": {
     "Path": "mods/PZOptPreloader/42.23/media/java/PZOptPreloader.jar",
-    "Size": 7384199,
-    "Sha256": "B891AAF46A8491F75C50AD0CFCEA6C47035411928B539177AFF978060BC38750"
+    "Size": 7389125,
+    "Sha256": "3002E8094E7B6393B8329D73A098351DC3E14E028B6ADBAFF03A5A2786C78F0B"
   },
   "AdditionalArtifacts": [],
   "Sources": [
@@ -24,17 +24,17 @@
     {
       "Path": "MANIFEST.MF",
       "Size": 116,
-      "Sha256": "C8FC40129E02F6D4FF9D079EEC76D780B6BC4723F7106B42BDD928019328C40E"
+      "Sha256": "B3CCB712450F69ED71123A2B93CB23E362B6BE965566A63765D741ED2504B3A1"
     },
     {
       "Path": "README.md",
       "Size": 1484,
-      "Sha256": "E9FB4849604E91566FA461427FC9EA85E6A674715379926495994C1D334E150D"
+      "Sha256": "7DCD446889E3A007234D192F94B106175D293961EA4A4F8D5F8E1D4C0520CCC6"
     },
     {
       "Path": "build.json",
-      "Size": 126166,
-      "Sha256": "1089A3A0A0A05422DDC5D00C9CE582895F22855858079BE18EE76021CC54C91D"
+      "Size": 125954,
+      "Sha256": "DC27586CBDF073908E709B1557BA6D383E9D986E30987163528C226ADF064D50"
     },
     {
       "Path": "build.ps1",
@@ -153,8 +153,8 @@
     },
     {
       "Path": "runtime/42.23/media/lua/client/PZOptPreloader/PzfbCompatibility.lua",
-      "Size": 1376,
-      "Sha256": "B1AC0D78CB3CE7C6123F35238EB9453864CA1D022FDD0D814A8E60AC986949EB"
+      "Size": 1525,
+      "Sha256": "5E28E506C07A1E744B87622ACBE0422CFFA151312C6565E3E21D89D5175792E3"
     },
     {
       "Path": "runtime/42.23/media/lua/client/PZOptPreloader/Setup.lua",
@@ -169,7 +169,7 @@
     {
       "Path": "runtime/42.23/mod.info",
       "Size": 648,
-      "Sha256": "88AFA9AFB840D3D75CCF2E34EBDD0807B3EB1A760A5E25F7B981FBA6A19DF959"
+      "Sha256": "D83E476EA22A5A9625BA25AA6625FDA77D05BC63BE5566D31C179E4FA62DFD72"
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/AotBridge.java",
@@ -418,8 +418,8 @@
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/PeekIntegration.java",
-      "Size": 7109,
-      "Sha256": "84F513A67565388C952E137AE3C072DD0112471ED48580A5215EDC12AC350899"
+      "Size": 7077,
+      "Sha256": "0F77B1C1675B4C4346B2C00B31E043EB940FB3A06923E4BAD930B15DB00FE7A2"
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/PeekNativeApi.java",
@@ -513,8 +513,8 @@
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/RuntimeState.java",
-      "Size": 16748,
-      "Sha256": "5BA2DC1E6B2F3D1F3855047DF34A7B617067C4824A7DB1A5D7328BB45246F781"
+      "Size": 16686,
+      "Sha256": "C3EC411CB0637E642B995434CB61B9231B74FD573B8893F3EA68B35C4AD445FA"
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/RuntimeStorage.java",
@@ -787,6 +787,11 @@
       "Sha256": "A6E8076F1AD8624C9993E4F86E74F1AA551211EFC275582260C6FB08439731A6"
     },
     {
+      "Path": "src/antikristianos/pzoptpreloader/ViewpointAreaHighlights.java",
+      "Size": 19844,
+      "Sha256": "76BBD00AC85798219627473420C0F3BEAA0F8293FCF1B7385DD676990562DBBE"
+    },
+    {
       "Path": "src/antikristianos/pzoptpreloader/ViewpointCoreCompatibility.java",
       "Size": 5645,
       "Sha256": "739F31712771BA760BD9646658BB9DD56B98E3FBF1455E1E27878F381A709BFB"
@@ -818,8 +823,8 @@
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/ViewpointLuaCompatibility.java",
-      "Size": 7112,
-      "Sha256": "E6AE6E4C2F8D866F5A595398F004C3E7D3691156A71C83705BD0F117EF1734C6"
+      "Size": 6842,
+      "Sha256": "E63EB86C9BB6714A3FA5AA5BEEBE81110F71A48CADA8F255D33C1E6F0725B090"
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/ViewpointNativePresentationCompatibility.java",
@@ -852,11 +857,6 @@
       "Sha256": "7826E0B703158C382361F2502A94DF59AD8E59CAF6A1A8CD6488D58C5D67B6B3"
     },
     {
-      "Path": "src/antikristianos/pzoptpreloader/ViewpointSaveCompatibility.java",
-      "Size": 3290,
-      "Sha256": "39518AB854CA3BFF375136371BE38DDD32196A6F92DDCACBF63BF30578CA1F58"
-    },
-    {
       "Path": "src/antikristianos/pzoptpreloader/ViewpointSeatedHeightCompatibility.java",
       "Size": 2133,
       "Sha256": "CED57035515737A3036201EE63B0A660D07DD58227F4AE38E48EDD8BBCA161E9"
@@ -877,11 +877,6 @@
       "Sha256": "3C334A5A1D8792B4908979FF36E5EB1903D0DAC8299BE52E898596AFE257F370"
     },
     {
-      "Path": "src/antikristianos/pzoptpreloader/ViewpointTempFixCompatibility.java",
-      "Size": 1982,
-      "Sha256": "EB14E1A42D0ADA40720EB53C302FF64726D536662C1D2703BBCC2B3A9808654C"
-    },
-    {
       "Path": "src/antikristianos/pzoptpreloader/ViewpointTextureCompatibility.java",
       "Size": 4077,
       "Sha256": "32DEA4ECE64E271F28123E837A260DBCE270700282280F18E3C7D1C119313B4E"
@@ -893,8 +888,8 @@
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/ViewpointTickCompatibility.java",
-      "Size": 3833,
-      "Sha256": "0C9AF1F0AE809007D81D9AD667170842EF29BEDE564D42CFE09278CE00E84D86"
+      "Size": 3734,
+      "Sha256": "DC791141AE232331FF8D1031B88FD0507A9F96D8E62A71FE7F22CE8A5ADF50E5"
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/ViewpointVehicleCompatibility.java",
@@ -918,8 +913,8 @@
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/ViewpointVerifiedBridge.java",
-      "Size": 4173,
-      "Sha256": "A83D7A5D0B481CC24C5ACC1A064275251270136DA76B070F6BF892C50D7C75E9"
+      "Size": 4228,
+      "Sha256": "426EBF2153FC4261CD162F043874073E38132ADDF8D984F23E3679993EBED28D"
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/ViewpointWeatherCompatibility.java",

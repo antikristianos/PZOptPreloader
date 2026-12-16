@@ -107,7 +107,6 @@ public final class RuntimeState {
             + "; source=" + payload.root + "; commit=" + payload.build.getProperty("commit");
         System.out.println("[PZOptPreloader] " + status);
         LifeStagesTextureCompatibility.install(instrumentation);
-        ViewpointSaveCompatibility.install(instrumentation);
         if(!server)try{SourceHistory.remember(candidate,actual);}catch(IOException error){System.err.println("[PZOptPreloader] original-source backup unavailable; existing snapshots retained: "+error);}
         RuntimeStorage.ready();
     }
