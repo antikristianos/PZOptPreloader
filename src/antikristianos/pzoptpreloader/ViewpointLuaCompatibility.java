@@ -7,14 +7,15 @@ import java.util.Map;
 import java.util.Set;
 import net.bytebuddy.jar.asm.*;
 import se.krka.kahlua.vm.ChunkOrigin;
+import zombie.ZomboidFileSystem;
 import zombie.gameStates.ChooseGameInfo;
 
-/** Native 42.23 needs the building event, furniture rotation and vehicle seat fallback in Viewpoint 0.1.7.1. */
+/** Compatibility for the reviewed Viewpoint client scripts on Build 42.23. */
 public final class ViewpointLuaCompatibility {
-    private record Repair(String script,String hash,String from,String to,int occurrences){ }
+    private record Repair(String script,String hash,String from,String to,int occurrences,Set<String> versions){ }
     private static final Repair BUILDING=new Repair("Viewpoint_Build.lua",
         "56165240c5ba69f1fb72f2da524bd4d2cd51cd1ead51a94f69e6e84972f08951",
-        "Events.OnDoTileBuilding2","Events.OnDoTileBuilding_Keyboard",3);
+        "Events.OnDoTileBuilding2","Events.OnDoTileBuilding_Keyboard",3,Set.of("0.1.7.1","0.1.7.2"));
     private static final String BUILD_START="    turnByKeyOnly(\"ISMoveableCursor\")";
     private static final String ROTATE_MOVEABLE="""
         local function turnMoveablesByKey()
@@ -44,7 +45,7 @@ public final class ViewpointLuaCompatibility {
         """;
     private static final Repair VEHICLE=new Repair("Viewpoint_Interact.lua",
         "0fae38a2a191dab6a6b5483f748676400662bdba3dea85a9885740e609a373f3",
-        "return vehicle:getBestSeat(player)","return -1",1);
+        "return vehicle:getBestSeat(player)","return -1",1,Set.of("0.1.7.1"));
     private static final String BUILD_DRIVER="viewpoint/building/BuildDriver";
     private static final String BUILD_DRIVER_HASH="d359678826f7d69d127fd47329a6158870f5e6a2dee00ddbaa0345dd6d59b4b5";
     private static final String BUILD_RUN="(Lzombie/iso/IsoCell;Lse/krka/kahlua/vm/KahluaTable;IIIILviewpoint/building/BuildAim$Target;)V";
@@ -96,9 +97,11 @@ public final class ViewpointLuaCompatibility {
             case "Viewpoint_Interact.lua"->VEHICLE;
             default->null;
         };
-        if(repair==null)return input;
+        // A missing mod must not trigger Vanilla's directory discovery during Lua reload.
+        if(repair==null||ZomboidFileSystem.instance.getModDir("Viewpoint")==null)return input;
         var selected=ChooseGameInfo.getModDetails("Viewpoint");
-        if(selected==null||!"0.1.7.1".equals(selected.getModVersion())||!file.equals(
+        String version=selected==null?null:selected.getModVersion();
+        if(version==null||!repair.versions.contains(version)||!file.equals(
             Path.of(selected.getVersionDir(),"media/lua/client",repair.script).toAbsolutePath().normalize()))return input;
 
         StringWriter text=new StringWriter();

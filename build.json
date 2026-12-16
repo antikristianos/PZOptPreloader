@@ -817,8 +817,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/PeekIntegration.class",
-      "Size": 8465,
-      "Sha256": "0487FCD102295FA7805E9714DF3E6300CEE1BCC54F24A7E39BEE80A182F2A495"
+      "Size": 8355,
+      "Sha256": "6D4000FD21E421649E3520A3CC3B972A494C2D2EB14E435F8E07D03DE0FDEDD0"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PeekNativeApi$1$1.class",
@@ -2173,22 +2173,22 @@
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointLuaCompatibility$1$1.class",
       "Size": 1230,
-      "Sha256": "87A8544450B1616DF76CF967110F7380981019BD2A015015C3CF5A6DFBE6F381"
+      "Sha256": "9580A0D933E050C1EE45A5E9B7EA869337F4698DFA8501E328A85712F323F1A3"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointLuaCompatibility$1.class",
       "Size": 1306,
-      "Sha256": "95F30B11E2B594806AAC148DAD130B23589DB4E9E63895FA5CA69EC64FE59E0F"
+      "Sha256": "5784229DB4E869DF8D5A809179DEAC052F3C7D9A1BCA2B3705A353925B482AB1"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointLuaCompatibility$Repair.class",
-      "Size": 1888,
-      "Sha256": "39A3C7D552E44742ED47219492541FCFD54294B0136B430EA5223D9E90377728"
+      "Size": 2280,
+      "Sha256": "FCB5F9B1A6272DA0935A1B709281FE44ABB566206051A814B5B8E9D682C642C4"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointLuaCompatibility.class",
-      "Size": 9499,
-      "Sha256": "6B80EADCE0DE7A92ECC163A8B57D7576A82C8D051B064527AA68E4ABA0207630"
+      "Size": 9826,
+      "Sha256": "5315216FFDA447B845EDAB5987EDCB149B30118AD8C5DE4EB28D78038B6A0A53"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointNativePresentationCompatibility.class",
@@ -2359,11 +2359,6 @@
       "Path": "antikristianos/pzoptpreloader/ViewpointSkeletonRepair.class",
       "Size": 5041,
       "Sha256": "D06E3AA4D86922BED237D068BC099C9B7675EA401BD5492E4657594C7611D1CC"
-    },
-    {
-      "Path": "antikristianos/pzoptpreloader/ViewpointTempFixCompatibility.class",
-      "Size": 3588,
-      "Sha256": "2D25CDA83F6381749AD97994B0D9CD706B651C20ED46019A6B769C3AD836DF2D"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointTextureCompatibility$1.class",

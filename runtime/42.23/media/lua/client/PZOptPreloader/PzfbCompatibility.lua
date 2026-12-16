@@ -6,10 +6,17 @@ local function ownsAotLifecycle()
     return ok and owned == true
 end
 
-local function installPzfbRecoveryBoundary()
-    if recoveryModule or not ownsAotLifecycle() then return end
+local function hasActivePzfb()
     local mods = getActivatedMods and getActivatedMods()
-    if not mods or not mods:contains("LiterallyPlayableVGCEmulation") then return end
+    if not mods then return false end
+    for i = 0, mods:size() - 1 do
+        if mods:get(i) == "LiterallyPlayableVGCEmulation" then return true end
+    end
+    return false
+end
+
+local function installPzfbRecoveryBoundary()
+    if recoveryModule or not ownsAotLifecycle() or not hasActivePzfb() then return end
     local ok, recovery = pcall(require, "LocalVGC/AotRecovery")
     if not ok or type(recovery) ~= "table" or type(recovery.snapshot) ~= "function" then return end
     local originalSnapshot = recovery.snapshot
