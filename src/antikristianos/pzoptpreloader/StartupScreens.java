@@ -1,14 +1,73 @@
 package antikristianos.pzoptpreloader;
 
+import com.sun.jna.Pointer;
+import com.sun.jna.platform.win32.User32;
+import com.sun.jna.platform.win32.WinDef.HWND;
 import java.io.IOException;
 import java.util.Map;
 import java.util.Set;
 import net.bytebuddy.jar.asm.*;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWNativeWin32;
 
-/** Retains installed Vanilla logos and the warning call; leaves other optimized boot work intact. */
+/** Preserves the native startup screens and handles initial game-window activation. */
 public final class StartupScreens {
     public static final String LOGO="zombie/gameStates/TISLogoState",WINDOW="zombie/GameWindow";
+    public static final String DISPLAY = "org/lwjglx/opengl/Display";
+    private static boolean initialFocusChecked;
+
     private StartupScreens(){}
+
+    public static void focusInitialWindow(long window) {
+        // Display.create runs on the GLFW main thread. A later mode change must never retry this.
+        if (initialFocusChecked) return;
+        initialFocusChecked = true;
+        if (GLFW.glfwGetPlatform() != GLFW.GLFW_PLATFORM_WIN32
+                || GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_VISIBLE) != GLFW.GLFW_TRUE
+                || GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_ICONIFIED) == GLFW.GLFW_TRUE) return;
+
+        try {
+            long handle = GLFWNativeWin32.glfwGetWin32Window(window);
+            if (handle == 0) return;
+            HWND target = new HWND(Pointer.createConstant(handle));
+            User32 user32 = User32.INSTANCE;
+            // GLFW_FOCUSED queries GetActiveWindow on Win32, which can refer to a background input queue.
+            if (!target.equals(user32.GetForegroundWindow())) user32.SetForegroundWindow(target);
+        } catch (RuntimeException | LinkageError error) {
+            System.err.println("[PZOptPreloader] Startup window activation unavailable: " + error);
+        }
+    }
+
+    public static byte[] patchInitialFocus(String name, byte[] bytes) throws IOException {
+        if (!DISPLAY.equals(name)) return bytes;
+        ClassReader reader = new ClassReader(bytes);
+        ClassWriter writer = new ClassWriter(reader, ClassWriter.COMPUTE_MAXS);
+        int[] presentations = {0};
+        reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
+            @Override
+            public MethodVisitor visitMethod(int access, String method, String descriptor, String signature, String[] exceptions) {
+                MethodVisitor target = super.visitMethod(access, method, descriptor, signature, exceptions);
+                if (!method.equals("create") || !descriptor.equals("()V")) return target;
+                return new MethodVisitor(Opcodes.ASM9, target) {
+                    @Override
+                    public void visitMethodInsn(int opcode, String owner, String call, String type, boolean itf) {
+                        boolean firstPresentation = opcode == Opcodes.INVOKESTATIC && owner.equals("org/lwjgl/glfw/GLFW")
+                                && call.equals("glfwSwapBuffers") && type.equals("(J)V");
+                        if (firstPresentation) super.visitInsn(Opcodes.DUP2);
+                        super.visitMethodInsn(opcode, owner, call, type, itf);
+                        if (firstPresentation) {
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, "antikristianos/pzoptpreloader/StartupScreens",
+                                    "focusInitialWindow", "(J)V", false);
+                            presentations[0]++;
+                        }
+                    }
+                };
+            }
+        }, 0);
+        if (presentations[0] != 1) throw new IOException("Initial display presentation count=" + presentations[0]);
+        return writer.toByteArray();
+    }
+
     public static boolean nativeLogo(String name){return name.equals(LOGO)||name.startsWith(LOGO+"$");}
     public static void retainNativeLogos(Map<String,byte[]> definitions)throws IOException{
         byte[] logo=definitions.get(LOGO);if(logo==null)throw new IOException("Original logo override missing");

@@ -26,7 +26,8 @@ public final class RuntimeState {
         if (Installation.disabled()) {
             status = "disabled by user setting"; return;
         }
-        server = detectServer(System.getProperty("sun.java.command", ""));
+        String command = System.getProperty("sun.java.command", "");
+        server = detectServer(command);
         if (!server) {
             // ConcurrentHashMap resolves this bootstrap class only when its counters contend.
             // Initialize it on the preload thread before game workers and transformer callbacks overlap.
@@ -35,12 +36,13 @@ public final class RuntimeState {
         }
         String actual = String.valueOf(Class.forName("zombie.GitVersion").getField("REVISION").get(null));
         RuntimeStorage.start(actual);
-        if (!server) {
-            try { Installer.activatePending(SourcePaths.sourceConfig(), actual); }
+        Path config = SourcePaths.sourceConfig();
+        if (!server || Installation.serverAutoUpdate(config, command)) {
+            try { Installer.activatePending(config, actual); }
             catch (IOException error) { System.err.println("[PZOptPreloader] PZO update or source cleanup deferred: " + error); }
         }
-        boolean managed = RuntimeStorage.managedConfig(SourcePaths.sourceConfig());
-        if (managed || Files.isDirectory(SourcePaths.installationDirectory())) sourceUse = Installer.useSource(SourcePaths.sourceConfig());
+        boolean managed = RuntimeStorage.managedConfig(config);
+        if (managed || Files.isDirectory(SourcePaths.installationDirectory())) sourceUse = Installer.useSource(config);
         Payload candidate;
         try{
             candidate=Payload.discovered();

@@ -69,6 +69,11 @@ public final class Installer {
     }
 
     static void install(Path target, String revision, Consumer<Progress> progress, BooleanSupplier cancelled, Transport transport, Release offered) throws Exception {
+        install(target, revision, progress, cancelled, transport, offered, true);
+    }
+
+    private static boolean install(Path target, String revision, Consumer<Progress> progress, BooleanSupplier cancelled,
+            Transport transport, Release offered, boolean replace) throws Exception {
         target = target.toAbsolutePath().normalize();
         Path parent = target.getParent();
         Path state = SourcePaths.stateDirectory(parent);
@@ -80,6 +85,7 @@ public final class Installer {
             catch (OverlappingFileLockException error) { throw new Failure("busy", "Another installation is already running"); }
             if (lock == null) throw new Failure("busy", "Another process is installing PZ Optimization");
             try (lock) {
+                if (!replace && !Files.notExists(target, LinkOption.NOFOLLOW_LINKS)) return false;
                 progress.accept(new Progress("checking", 0, 0, revision));
                 Release release = offered != null ? offered : findRelease(revision, transport, cancelled);
                 Path staging = RuntimeStorage.managedConfig(parent) ? parent.getParent().resolve("staging") : state;
@@ -102,8 +108,10 @@ public final class Installer {
                     }
                     checkCancelled(cancelled);
                     progress.accept(new Progress("publish", 0, 0, target.toString()));
-                    publish(extracted, target);
+                    if (replace) publish(extracted, target);
+                    else Files.move(extracted, target);
                     progress.accept(new Progress("complete", 1, 1, target.toString()));
+                    return true;
                 } finally { removeWork(work); }
             }
         }
@@ -236,6 +244,19 @@ public final class Installer {
 
     static void installUpdate(Path target, String revision, Release release, Consumer<Progress> progress, BooleanSupplier cancelled) throws Exception {
         install(target, revision, progress, cancelled, Installer::request, release);
+    }
+
+    static boolean stageServerUpdate(Path config, String revision, Payload installed, BooleanSupplier cancelled) throws Exception {
+        return stageServerUpdate(config, revision, installed, cancelled, Installer::request);
+    }
+
+    static boolean stageServerUpdate(Path config, String revision, Payload installed, BooleanSupplier cancelled, Transport transport) throws Exception {
+        Path pending = config.resolve("PZ_Optimization.pending");
+        if (!Files.notExists(pending, LinkOption.NOFOLLOW_LINKS)) return false;
+        Release release = findRelease(revision, transport, cancelled);
+        if ((installed != null && !isNewer(installed, release)) || SourceHistory.ignoredRelease(config, revision, release.digest())) return false;
+        System.out.println("[PZOptPreloader] staging reviewed server release " + release.tag());
+        return install(pending, revision, progress -> { }, cancelled, transport, release, false);
     }
 
     /** Keep active media paths stable in every client/Coop/server JVM until it exits. */

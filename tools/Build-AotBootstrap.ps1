@@ -22,5 +22,6 @@ $object=Join-Path $WorkRoot 'aot_bootstrap.obj'
 if($LASTEXITCODE -ne 0){throw 'PZOpt AOT bootstrap compilation failed'}
 [IO.Directory]::CreateDirectory((Split-Path $Destination -Parent)) | Out-Null
 $kernel=Join-Path $sdk.FullName 'um/x64/kernel32.lib'
-& (Join-Path $bin 'link.exe') /nologo /DLL /NODEFAULTLIB /ENTRY:DllMain /MACHINE:X64 /DYNAMICBASE /NXCOMPAT /Brepro ('/OUT:'+$Destination) ('/IMPLIB:'+(Join-Path $WorkRoot 'aot_bootstrap.lib')) $object $kernel
+$win32=Join-Path $sdk.FullName 'um/x64/user32.lib'
+& (Join-Path $bin 'link.exe') /nologo /DLL /NODEFAULTLIB /ENTRY:DllMain /MACHINE:X64 /DYNAMICBASE /NXCOMPAT /Brepro ('/OUT:'+$Destination) ('/IMPLIB:'+(Join-Path $WorkRoot 'aot_bootstrap.lib')) $object $kernel $win32
 if($LASTEXITCODE -ne 0){throw 'PZOpt AOT bootstrap linking failed'}

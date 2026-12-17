@@ -45,9 +45,16 @@ function SetupPanel:createChildren()
     self.progressBar = ISProgressBar:new(16, 0, self.width - 32, math.max(28, fontHeight + 4), "", UIFont.Small)
     self.progressBar:initialise()
     self:addChild(self.progressBar)
-    local function button(key, callback)
+    local function button(key, callback, completionAction)
+        local function click(panel)
+            if not completionAction and panel.bridge.state() == "complete" then
+                panel:refresh()
+                return
+            end
+            callback(panel)
+        end
         local control = ISButton:new(16, 0, self.width - 32, buttonHeight,
-            getText(prefix .. key), self, callback)
+            getText(prefix .. key), self, click)
         control:initialise()
         self:addChild(control)
         return control
@@ -57,7 +64,8 @@ function SetupPanel:createChildren()
     self.autoButton = button(self.updateMode and "UpdateButton" or "AutoButton", SetupPanel.onAutomatic)
     self.unverifiedButton = button("TryLatest", SetupPanel.onUnverified)
     self.keepButton = button("KeepPrevious", SetupPanel.onKeepPrevious)
-    self.closeButton = button("Close", SetupPanel.onClose)
+    self.closeButton = button("Close", SetupPanel.onClose, true)
+    self.restartButton = button("CloseAndRestart", SetupPanel.onRestart, true)
     self:refresh()
 end
 
@@ -65,20 +73,23 @@ function SetupPanel:layoutControls()
     local key = self.screenWidth .. ":" .. self.screenHeight .. self.title
         .. tostring(self.unverifiedButton:getIsVisible()) .. tostring(self.keepButton:getIsVisible())
         .. self.autoButton.title .. self.manualButton.title .. self.disableButton.title
-        .. self.keepButton.title .. self.unverifiedButton.title .. self.closeButton.title
+        .. self.keepButton.title .. self.unverifiedButton.title .. self.closeButton.title .. tostring(self.complete)
     if key == self.lastLayout then return end
     self.lastLayout = key
     local padding, gap = 16, 6
     local width = math.floor(self.screenWidth * 0.5)
     width = math.max(width, getTextManager():MeasureStringX(UIFont.Medium, self.title) + padding * 2)
     local controls = {self.autoButton, self.manualButton, self.unverifiedButton,
-        self.keepButton, self.disableButton, self.closeButton}
+        self.keepButton, self.disableButton, self.closeButton, self.restartButton}
     local widths = {}
     for _, control in ipairs(controls) do
         if control:getIsVisible() then
             widths[control] = getTextManager():MeasureStringX(UIFont.Small, control.title) + 24
             width = math.max(width, widths[control] + padding * 2)
         end
+    end
+    if self.complete then
+        width = math.max(width, 2 * math.max(widths[self.closeButton], widths[self.restartButton]) + gap + padding * 2)
     end
     width = math.min(width, self.screenWidth - 40)
     local innerWidth = width - padding * 2
@@ -93,15 +104,19 @@ function SetupPanel:layoutControls()
             single(right)
         end
     end
-    pair(self.autoButton, self.manualButton)
-    if self.unverifiedButton:getIsVisible() then single(self.unverifiedButton) end
-    if self.keepButton:getIsVisible() then
-        if self.updateMode then pair(self.keepButton, self.disableButton)
-        else single(self.keepButton); single(self.disableButton) end
+    if self.complete then
+        rows[1] = {self.closeButton, self.restartButton}
     else
-        single(self.disableButton)
+        pair(self.autoButton, self.manualButton)
+        if self.unverifiedButton:getIsVisible() then single(self.unverifiedButton) end
+        if self.keepButton:getIsVisible() then
+            if self.updateMode then pair(self.keepButton, self.disableButton)
+            else single(self.keepButton); single(self.disableButton) end
+        else
+            single(self.disableButton)
+        end
+        single(self.closeButton)
     end
-    single(self.closeButton)
     local buttonsHeight = #rows * self.buttonHeight + (#rows - 1) * gap
     -- Retain a scrollable text viewport at small resolutions or large UI fonts.
     local minHeight = self.description.y + self.smallFontHeight * 2 + 10 + self.progressBar.height + 10 + buttonsHeight + padding
@@ -130,14 +145,16 @@ end
 function SetupPanel:refresh()
     local bridge = self.bridge
     local state = bridge.state()
+    self.complete = state == "complete"
     local issue = bridge.issue()
     local busy = bridge.busy()
     local detail = bridge.detail()
-    local canKeep = bridge.canKeepPrevious()
+    local canKeep = not self.complete and bridge.canKeepPrevious()
     local previousVersion = bridge.previousVersion()
     local compatibleVersion = bridge.compatibleVersion()
     local unverifiedVersion = bridge.unverifiedVersion()
-    local signature = state .. "\n" .. issue .. "\n" .. detail .. "\n" .. tostring(self.manual) .. tostring(canKeep) .. previousVersion .. compatibleVersion .. unverifiedVersion
+    local signature = state .. "\n" .. issue .. "\n" .. detail .. "\n" .. tostring(self.manual) .. tostring(canKeep)
+        .. previousVersion .. compatibleVersion .. unverifiedVersion .. tostring(self.restartError)
     if signature ~= self.lastContent then
         self.lastContent = signature
         local key = state == "idle" and issue or state
@@ -150,15 +167,16 @@ function SetupPanel:refresh()
         end
         if self.updateMode then
             text = text .. " <BR> " .. plainText(getText(prefix .. "CompatibleVersions", bridge.installedVersion(), compatibleVersion))
-            if unverifiedVersion ~= "" then
+            if not self.complete and unverifiedVersion ~= "" then
                 text = text .. " <BR> " .. plainText(getText(prefix .. "Unverified", unverifiedVersion))
             end
         end
         text = text .. " <BR> " .. plainText(getText(prefix .. "Target")) .. " <LINE> " .. plainText(self.targetPath)
         if canKeep then text = text .. " <BR> " .. plainText(getText(prefix .. "PreviousAvailable", previousVersion)) end
-        if self.manual then
+        if self.manual and not self.complete then
             text = text .. " <BR> " .. plainText(getText(prefix .. "Manual"))
         end
+        if self.complete and self.restartError then text = text .. " <BR> " .. plainText(getText(prefix .. "RestartFailed")) end
         if detail ~= "" and (state ~= "idle" or issue ~= "missing") then text = text .. " <BR> " .. plainText(detail) end
         self.description.text = text
         self.description:paginate()
@@ -175,19 +193,26 @@ function SetupPanel:refresh()
         end
     end
     self.progressBar:setText(progressText)
-    self.disableButton:setEnable(state ~= "disabled" and not (self.updateMode and state == "publish"))
+    self.disableButton:setVisible(not self.complete)
+    self.manualButton:setVisible(not self.complete)
+    self.autoButton:setVisible(not self.complete)
+    self.disableButton:setEnable(not self.complete and state ~= "disabled" and not (self.updateMode and state == "publish"))
     if self.updateMode then
         local title = getText(prefix .. (busy and "CancelUpdate" or "Later"))
         if title ~= self.disableButton.title then self.disableButton:setTitle(title) end
     end
-    self.manualButton:setEnable(not busy and state ~= "disabled")
+    self.manualButton:setEnable(not busy and not self.complete and state ~= "disabled")
     self.autoButton:setEnable(not busy and state ~= "complete" and state ~= "disabled" and state ~= "retained" and state ~= "rollback")
-    self.unverifiedButton:setVisible(self.updateMode and unverifiedVersion ~= "")
+    self.unverifiedButton:setVisible(not self.complete and self.updateMode and unverifiedVersion ~= "")
     self.unverifiedButton:setEnable(not busy and state ~= "complete" and state ~= "disabled" and state ~= "retained" and state ~= "rollback")
     self.keepButton:setVisible(canKeep)
     self.keepButton:setEnable(canKeep and not busy)
+    local closeTitle = getText(prefix .. (self.complete and "CloseAndContinue" or "Close"))
+    if closeTitle ~= self.closeButton.title then self.closeButton:setTitle(closeTitle) end
     self.closeButton:setEnable(true)
     self.closeButton:setVisible(true)
+    self.restartButton:setVisible(self.complete)
+    self.restartButton:setEnable(self.complete and not busy)
     self:layoutControls()
 end
 
@@ -246,6 +271,16 @@ end
 function SetupPanel:onUnverified()
     self.bridge.startUnverifiedDownload()
     self:refresh()
+end
+
+function SetupPanel:onRestart()
+    if self.bridge.state() ~= "complete" or self.bridge.busy() then return end
+    if self.bridge.restartGame() then
+        self:onClose()
+    else
+        self.restartError = true
+        self:refresh()
+    end
 end
 
 function SetupPanel:onClose()
