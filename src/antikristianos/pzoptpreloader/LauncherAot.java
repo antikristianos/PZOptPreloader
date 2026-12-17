@@ -16,6 +16,7 @@ import org.json.JSONObject;
 /** Own Windows client JSON lifecycle; the upstream installer and its tuning writer stay bypassed. */
 public final class LauncherAot {
     private static final String AGENT_PATH = "-agentpath:";
+    private static final String RECORDING_FOREGROUND = "=recording-foreground";
     private static final String BOOTSTRAP_RESOURCE = "native/windows/pzopt-aot.dll";
     public record Result(String state, String setupNotice, Path cache, boolean changed) { }
     public static volatile String status = "not checked";
@@ -118,11 +119,12 @@ public final class LauncherAot {
         String useOption = "-XX:AOTCache=" + cache;
         String recordOption = "-XX:AOTCacheOutput=" + cache;
         String bootstrap = bootstrapDirectory == null ? null : prepareBootstrap(bootstrapDirectory);
+        String recordingBootstrap = bootstrap == null ? null : bootstrap + RECORDING_FOREGROUND;
         // Steam can restore the stock JSON independently of the files in managed storage.
         // In that case arm a guarded training boot even if the previous archive survives.
-        boolean configured = bootstrap == null || owned && vm.contains(bootstrap);
+        boolean configured = bootstrap == null || owned && (vm.contains(bootstrap) || vm.contains(recordingBootstrap));
         boolean recording = owned && processArgs.contains("-Dpzoptpreloader.aotManaged=true")
-            && processArgs.contains(recordOption) && (bootstrap == null || processArgs.contains(bootstrap));
+            && processArgs.contains(recordOption) && (bootstrap == null || processArgs.contains(recordingBootstrap));
         boolean using = processArgs.contains(useOption);
         boolean mapped = using && vmSharesArchive();
         boolean ready = configured && Files.isRegularFile(cache) && Files.size(cache) > 0 && (!using || mapped);
@@ -132,7 +134,7 @@ public final class LauncherAot {
         boolean useNext = ready || recording;
         List<String> desired = new ArrayList<>(retained);
         if (!desired.contains("-Djava.class.path=" + classpath)) desired.add("-Djava.class.path=" + classpath);
-        if (bootstrap != null) desired.add(bootstrap);
+        if (bootstrap != null) desired.add(useNext ? bootstrap : recordingBootstrap);
         desired.add("-XX:-AOTClassLinking"); desired.add("-Dpzoptpreloader.aotManaged=true");
         if (desired.stream().noneMatch(value -> value.startsWith("-Xlog:") && value.contains("aot"))) desired.add("-Xlog:aot=info");
         if (useNext) { desired.add("-XX:AOTMode=auto"); desired.add(useOption); }
@@ -181,7 +183,8 @@ public final class LauncherAot {
     private static boolean bootstrapOption(String value, Path directory) {
         if (directory == null || !value.startsWith(AGENT_PATH)) return false;
         try {
-            Path file = Path.of(value.substring(AGENT_PATH.length()));
+            int end = value.endsWith(RECORDING_FOREGROUND) ? value.length() - RECORDING_FOREGROUND.length() : value.length();
+            Path file = Path.of(value.substring(AGENT_PATH.length(), end));
             return directory.equals(file.getParent()) && file.getFileName().toString().matches("pzopt-aot-[0-9a-f]{24}\\.dll");
         } catch (InvalidPathException invalid) {
             return false;

@@ -1,0 +1,29 @@
+{
+    "classes":  {
+                    "pzopt/CarGlassRig":  "15e84b122ab0124a209ff955181488f6c3634e0449344da5bf631b5aaf6b42e8",
+                    "pzopt/CarOccupant":  "f773ab2483b340763bebd64e8e6edef7509e03dedd679853be927725be03cfd8",
+                    "pzopt/CarOccupant$Begin":  "ddc2b9e841d1c6cb35394cd0f49879c3252dffaf8891a00ae5aeacb8501939ac",
+                    "pzopt/CarOccupant$End":  "2d5ee142a11af4987aac7774f123435b2f234376f3ecefd4731b334f75a6b610",
+                    "pzopt/CarOccupant$Keep":  "0d29317f9906638f12e531fc68ba8c587d6d6ce91f2dd1b32dbbc7713e1d6aad",
+                    "pzopt/CarOccupant$OccCamera":  "b0fcc60170d2688cd1871e296300aee7d530b540e0cf04fd6144383e778c0dc1",
+                    "pzopt/CarOccupant$Tile":  "719d8038a141231fdd7da30e0902772957f395ea7674f0151813b95ab6e25a41",
+                    "pzopt/Config":  "7fd20177f47d4c29d27c019fcf890e6caa9a43ba16ce418b278ea872cf8cc8d4",
+                    "pzopt/Enhancements":  "6b00a5185c61c18a1344f28ecb3e47744469c9514a345b2b8b4bec62c00e8552",
+                    "pzopt/Harness":  "7e6d47d7b2fd4c742e444c1fb4faa9edfb6e8d82bf517008d8d430cf668cd423",
+                    "pzopt/Harness$1":  "48de67f9e3773d47b8c516b8f581c48985e6dbec96e40dac91583c4dd8fe0abb",
+                    "pzopt/Mirrors":  "a1f1ba7a734a09932ec617a5e88eb5894eddb5bde876ca39da54616e73e7aeb3",
+                    "pzopt/Mirrors$1":  "dc441308e15fc0400eff1e894cfa7725a899e6f36f023214a62556599a6a98af",
+                    "pzopt/Mirrors$Frame":  "89154fc4b413b7dd1d49652c6b6a67a6de5113df3ea1b3796ff3bea8670a5d66",
+                    "pzopt/Mirrors$HiZ":  "7c88566807b480d2576825eaecbc15601454440d10ce65c6fc2d16643358f016",
+                    "pzopt/Mirrors$LateDrawer":  "d826190d2950f7b5b37af520bcce984b8f343c3a5fa482a0a8ffdced771a8bb9",
+                    "pzopt/Mirrors$MirrorCamera":  "842c4bf6bc6f98c78c1ae258a8b2658bb21741330363a6da9c2662638b740232",
+                    "pzopt/Mirrors$ModelFlush":  "f55f845d4cf01fec78fcf77af740fa385618201aaa8f13587d63717f0bcad175",
+                    "pzopt/Mirrors$Pending":  "e3f8a15320e66e40882ce63826ed5cc0dfa3eb58a8e9dd8011d3cb1947604981",
+                    "pzopt/Mirrors$Share":  "74d31cab1e22b22bd023b4b82f6fbfba0a5e201ed5cd59e698ffc7f9787c5455",
+                    "pzopt/Mirrors$StaticDrawer":  "f2fcc996c05f64318f3a176f2026ce4363edda68103625ef6c4c392e1de7c485",
+                    "pzopt/Mirrors$Tile":  "0756075ec71fd4e980451d551678e97460568cc34f3778cb7ae5d6ae20f9e841"
+                },
+    "repairAliases":  {
+                          "868c67d68e324d51f3de04a7d0b516fac8ffd272cf397feb6ee70fd1357eaef1":  "e9891b2152a5889e4afafe7a110c42964735b343fd7b098bb12e94819ecaf525"
+                      }
+}

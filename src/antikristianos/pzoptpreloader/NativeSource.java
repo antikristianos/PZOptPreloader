@@ -13,6 +13,7 @@ public final class NativeSource {
     public static final String COMMIT="fad57862",NEXT_COMMIT="20f89d32",LATEST_COMMIT="52286a9f",REVISION="3d39148846";
     public static final String BUILD_423_COMMIT="25212dd7", BUILD_423_UPDATE_COMMIT="a2c716a1", BUILD_423_REVISION="bda9fe80f6";
     public static final String BUILD_423_LIGHTING_COMMIT="05e195ed";
+    public static final String BUILD_423_WINDOWS_COMMIT="60782574", BUILD_423_OCCUPANTS_COMMIT="b0c5f043";
     private static final ThreadLocal<Boolean> REPAIR=ThreadLocal.withInitial(()->false);
     private record Context(Payload payload){ }
     private static final ThreadLocal<ArrayDeque<Context>> CONTEXT=ThreadLocal.withInitial(ArrayDeque::new);
@@ -26,6 +27,8 @@ public final class NativeSource {
         if(commit.matches("25212dd7[a-fA-F0-9]{0,32}"))return BUILD_423_COMMIT;
         if(commit.matches("a2c716a1[a-fA-F0-9]{0,32}"))return BUILD_423_UPDATE_COMMIT;
         if(commit.matches("05e195ed[a-fA-F0-9]{0,32}"))return BUILD_423_LIGHTING_COMMIT;
+        if(commit.matches("60782574[a-fA-F0-9]{0,32}"))return BUILD_423_WINDOWS_COMMIT;
+        if(commit.matches("b0c5f043[a-fA-F0-9]{0,32}"))return BUILD_423_OCCUPANTS_COMMIT;
         return null;
     }
     static boolean reviewedCommit(String commit){return profileKey(commit)!=null;}
@@ -34,7 +37,8 @@ public final class NativeSource {
         return is423Profile(key);
     }
     private static boolean is423Profile(String key){
-        return BUILD_423_COMMIT.equals(key)||BUILD_423_UPDATE_COMMIT.equals(key)||BUILD_423_LIGHTING_COMMIT.equals(key);
+        return BUILD_423_COMMIT.equals(key)||BUILD_423_UPDATE_COMMIT.equals(key)||BUILD_423_LIGHTING_COMMIT.equals(key)
+            ||BUILD_423_WINDOWS_COMMIT.equals(key)||BUILD_423_OCCUPANTS_COMMIT.equals(key);
     }
     static boolean reviewedCommit(String commit,String revision){
         String key=profileKey(commit);
@@ -58,11 +62,29 @@ public final class NativeSource {
             if(values!=null)for(Object value:values)if(hash.equals(value))return true;return false;
         }catch(IOException error){throw new IllegalStateException(error);}
     }
-    private static synchronized JSONObject profile(Payload p)throws IOException {
+    private static JSONObject profile(Payload p)throws IOException {
         String key=sourceCommit(p);if(key==null)throw new IOException("Unknown native source profile");
+        return profile(key);
+    }
+    private static synchronized JSONObject profile(String key)throws IOException {
         JSONObject profile=PROFILES.get(key);
         if(profile==null)try(InputStream in=NativeSource.class.getResourceAsStream("native-"+key+".json")){
-            if(in==null)throw new IOException("Native source profile missing: "+key);profile=new JSONObject(new String(in.readAllBytes(),StandardCharsets.UTF_8));PROFILES.put(key,profile);
+            if(in==null)throw new IOException("Native source profile missing: "+key);
+            profile=new JSONObject(new String(in.readAllBytes(),StandardCharsets.UTF_8));
+            if(BUILD_423_WINDOWS_COMMIT.equals(key)||BUILD_423_OCCUPANTS_COMMIT.equals(key)){
+                // Both archives replace only reviewed classes from the exact 05e195ed inventory.
+                JSONObject replacements=profile.getJSONObject("classes");
+                JSONObject repairAliases=profile.optJSONObject("repairAliases");
+                profile=new JSONObject(profile(BUILD_423_LIGHTING_COMMIT).toString());
+                JSONObject classes=profile.getJSONObject("classes");
+                for(String name:replacements.keySet()){
+                    if(!classes.has(name))throw new IOException("Unexpected class in native source profile: "+name);
+                    classes.put(name,replacements.getString(name));
+                }
+                if(repairAliases!=null)for(String old:repairAliases.keySet())
+                    profile.getJSONObject("repairAliases").put(old,repairAliases.getString(old));
+            }
+            PROFILES.put(key,profile);
         }
         return profile;
     }

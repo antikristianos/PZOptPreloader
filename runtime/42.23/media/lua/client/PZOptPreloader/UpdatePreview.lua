@@ -26,6 +26,7 @@ local function openPreview()
         openReleases = function() end,
         disable = function() end,
         cancelDownload = function() end,
+        restartGame = function() return true end,
         dismiss = function() end
     }
     previewPanel = PZOptPreloader.openWipUpdatePreview(bridge)

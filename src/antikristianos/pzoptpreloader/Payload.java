@@ -174,6 +174,7 @@ public final class Payload {
         byte[] bytes = VehicleZoneRepair.patch(name,source);
         if(server)return bytes;
         if(shoreLighting)bytes=StartupScreens.patch(name,bytes);
+        if(!server&&NativeSource.builtFor423(this))bytes=StartupScreens.patchInitialFocus(name,bytes);
         if(shoreLighting)bytes=PhysicalShadowSources.patch(name,ShoreCloudRepair.patch(name,StandingObjectCutaway.patch(name,SchedulerProgressRepair.patch(name,ShoreWeatherRepair.patch(name,bytes)))));
         if(shoreLighting&&ShoreBloodRepair.applies(this))bytes=ShoreBloodRepair.patch(name,bytes);
         if(shoreLighting)bytes=PuddleFootprintRepair.patch(name,PuddleMatrixRepair.patch(name,WallReflectionRepair.patch(name,ShoreReceiverRepair.patch(name,TextureSamplingRepair.patch(name,ShoreFloorRepair.patch(name,bytes,NativeSource.is(this)))))));

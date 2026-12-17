@@ -2,6 +2,7 @@ package antikristianos.pzoptpreloader;
 
 import java.io.*;
 import java.nio.file.*;
+import java.util.Arrays;
 import me.zed_0xff.zombie_buddy.Exposer;
 
 /** Main-menu bridge; a missing source never installs classes into the already running game. */
@@ -40,11 +41,27 @@ public final class Installation {
     public static synchronized void startup() {
         if (startupChecked || disabled()) return;
         startupChecked = true;
+        String command = System.getProperty("sun.java.command", "");
+        if (RuntimeState.detectServer(command)) {
+            Path config = SourcePaths.sourceConfig();
+            if (serverAutoUpdate(config, command) && (RuntimeState.payload != null || RuntimeState.status.startsWith("source unavailable:"))) {
+                Thread check = new Thread(() -> {
+                    try {
+                        if (Installer.stageServerUpdate(config, revision(), RuntimeState.payload, Installation::disabled))
+                            System.out.println("[PZOptPreloader] verified server update staged; activation at the next normal server start");
+                    } catch (Exception error) {
+                        System.err.println("[PZOptPreloader] automatic server update deferred: " + error);
+                    }
+                }, "PZOptPreloader-server-update");
+                check.setDaemon(true);
+                check.start();
+            }
+            return;
+        }
         try {
             Payload installed = RuntimeState.payload != null ? RuntimeState.payload : new Payload(Payload.discover());
-            if (RuntimeState.detectServer(System.getProperty("sun.java.command", ""))
-                    || !SourceHistory.configUpdates(installed)) {
-                updateStatus = "Workshop/custom/server source; update check skipped"; return;
+            if (!SourceHistory.configUpdates(installed)) {
+                updateStatus = "Workshop/custom source; update check skipped"; return;
             }
             installedVersion = Installer.installedLabel(installed);
             updateStatus = "checking";
@@ -72,6 +89,12 @@ public final class Installation {
         }
         catch (Payload.SourceUnavailable error) { unavailable(error); }
         catch (Exception error) { System.err.println("[PZOptPreloader] source check: " + error); }
+    }
+
+    static boolean serverAutoUpdate(Path config, String command) {
+        return Boolean.getBoolean("pzoptpreloader.serverAutoUpdate") && RuntimeStorage.managedConfig(config)
+            && RuntimeState.detectServer(command) && !command.matches("(?s)(?:.*\\s)?-coop(?:\\s.*)?")
+            && Arrays.stream(ProcessHandle.current().info().arguments().orElseGet(() -> new String[0])).noneMatch("-coop"::equals);
     }
 
     static boolean considerChoices(Payload installed, Installer.Choices choices) throws IOException {
@@ -108,6 +131,18 @@ public final class Installation {
     public static boolean startUnverifiedDownload() { return false; }
     public static String updateStatus() { return updateStatus; }
     public static void dismiss() { dismissed = true; }
+    public static synchronized boolean restartGame() {
+        if (!"complete".equals(progress.phase()) || busy() || !needsSetup()) return false;
+        try {
+            ClientRestart.schedule();
+            dismissed = true;
+            zombie.core.Core.getInstance().quitToDesktop();
+            return true;
+        } catch (Exception error) {
+            System.err.println("[PZOptPreloader] Could not schedule client restart: " + error);
+            return false;
+        }
+    }
     public static void dismissUpdate() { if (updateMode && !busy()) dismiss(); }
     public static synchronized void cancelDownload() {
         if (progress.phase().equals("publish") || progress.phase().equals("complete")) return;
