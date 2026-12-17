@@ -1,9 +1,14 @@
 package antikristianos.pzoptpreloader;
 
 import java.io.*;
+import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.*;
 import java.util.jar.*;
+import java.util.zip.ZipException;
 
 /** Reads the subscribed original; no foreign implementation is shipped in this mod. */
 public final class Payload {
@@ -158,6 +163,7 @@ public final class Payload {
         if(!server&&NativeSource.is(this))source=IssueSafetyRepair.patch(name,source);
         if(!server&&NativeSource.retainLighting(this)&&Build423Compatibility.supportsRevision(Compatibility.runtimeRevision()))
             source=RippleWorkerRepair.patch(name,source);
+        if(!server&&NativeSource.builtFor423(this))source=VehicleLightOriginRepair.patch(name,source);
         if(!server&&NativeSource.is(this))source=ViewpointAnimationRepair.patch(name,source);
         if(!server&&NativeSource.is(this))source=ViewpointSkeletonRepair.patch(name,source);
         if(!server&&NativeSource.is(this))source=ViewpointTextureRepair.patch(name,source);
@@ -197,22 +203,85 @@ public final class Payload {
         // Upstream ignores resources from a file named pzopt.jar when checking stock classes.
         Path jar = directory.resolve("pzopt.jar");
         VisualExclusions.prepareMedia(this,directory);
+        writeHelperEntries(jar, helperEntries(server));
+        return jar;
+    }
+
+    Path reuseHelperJar(Path cache, Path process, boolean server) throws IOException {
+        VisualExclusions.prepareMedia(this, process);
+        Map<String, byte[]> entries = helperEntries(server);
+        MessageDigest sha256;
+        try { sha256 = MessageDigest.getInstance("SHA-256"); }
+        catch (NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
+        for (var entry : entries.entrySet()) {
+            sha256.update(entry.getKey().getBytes(StandardCharsets.UTF_8));
+            sha256.update((byte) 0);
+            sha256.update(HexFormat.of().parseHex(Compatibility.hash(entry.getValue())));
+        }
+        // HotSpot's Windows classpath append has a shorter path limit than Java file I/O.
+        Path directory = cache.resolve(HexFormat.of().formatHex(sha256.digest(), 0, 12));
+        StorageMigration.ensureDirectory(directory);
+        // PZO recognizes the helper by its filename when it examines stock class resources.
+        Path jar = directory.resolve("pzopt.jar");
+        if (helperJarMatches(jar, entries)) return jar;
+        Path lockPath = directory.resolve("publish.lock");
+        try (FileChannel publisher = FileChannel.open(lockPath, StandardOpenOption.CREATE,
+                StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS);
+             var lock = publisher.tryLock()) {
+            if (lock == null) throw new IOException("Helper JAR is in use; repair deferred: " + jar);
+            if (helperJarMatches(jar, entries)) return jar;
+            Path temporary = Files.createTempFile(directory, "pzopt-", ".tmp");
+            try {
+                writeHelperEntries(temporary, entries);
+                if (!InstalledClasspath.matches(temporary, entries)) throw new IOException("Generated helper JAR verification failed");
+                Files.move(temporary, jar, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } finally { Files.deleteIfExists(temporary); }
+        }
+        return jar;
+    }
+
+    private Map<String, byte[]> helperEntries(boolean server) throws IOException {
+        Map<String, byte[]> entries = new TreeMap<>();
+        for (String name : classNames()) {
+            if (!server && manualAdpPhysics() && name.equals(ManualAdpCompatibility.SIMULATION)) continue;
+            if (server && !name.startsWith("pzopt/") && !selected(name, true)) continue;
+            entries.put(name + ".class", classBytes(name, server));
+        }
+        for (var entry : resources.entrySet()) {
+            byte[] bytes = entry.getKey().equals("pzopt/build-info.properties") && effectiveBuild != null
+                ? stableBuildInfo() : Files.readAllBytes(entry.getValue());
+            entries.put(entry.getKey(), bytes);
+        }
+        return entries;
+    }
+
+    private static void writeHelperEntries(Path jar, Map<String, byte[]> entries) throws IOException {
         try (JarOutputStream output = new JarOutputStream(Files.newOutputStream(jar))) {
-            for (String name : classNames()) {
-                if(!server&&manualAdpPhysics()&&name.equals(ManualAdpCompatibility.SIMULATION))continue;
-                if (server && !name.startsWith("pzopt/") && !selected(name, true)) continue;
-                output.putNextEntry(new JarEntry(name + ".class"));
-                output.write(classBytes(name, server)); output.closeEntry();
-            }
-            for (var entry : resources.entrySet()) {
-                output.putNextEntry(new JarEntry(entry.getKey()));
-                if(entry.getKey().equals("pzopt/build-info.properties")&&effectiveBuild!=null)
-                    effectiveBuild.store(output,"Derived process cache; separately installed source is unchanged");
-                else Files.copy(entry.getValue(), output);
+            for (var entry : entries.entrySet()) {
+                JarEntry member = new JarEntry(entry.getKey());
+                member.setTime(0);
+                output.putNextEntry(member);
+                output.write(entry.getValue());
                 output.closeEntry();
             }
         }
-        return jar;
+    }
+
+    private byte[] stableBuildInfo() throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        effectiveBuild.store(output, null);
+        byte[] properties = output.toByteArray();
+        int newline = 0;
+        // Properties.store prepends a comment with the current time. Keep its property escaping.
+        while (properties[newline] != '\n') newline++;
+        return Arrays.copyOfRange(properties, newline + 1, properties.length);
+    }
+
+    private static boolean helperJarMatches(Path jar, Map<String, byte[]> entries) throws IOException {
+        if (!Files.exists(jar, LinkOption.NOFOLLOW_LINKS)) return false;
+        if (!StorageMigration.plain(jar).isRegularFile()) throw new IOException("Unsafe helper JAR: " + jar);
+        try { return InstalledClasspath.matches(jar, entries); }
+        catch (ZipException | EOFException corrupt) { return false; }
     }
 
     public static Path discover() throws Exception {

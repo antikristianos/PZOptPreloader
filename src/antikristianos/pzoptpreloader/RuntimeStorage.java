@@ -1,9 +1,11 @@
 package antikristianos.pzoptpreloader;
 
 import java.io.IOException;
-import java.lang.management.ManagementFactory;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.file.*;
 import java.util.*;
+import java.util.jar.JarFile;
 import me.zed_0xff.zombie_buddy.Agent;
 import net.bytebuddy.jar.asm.*;
 import zombie.ZomboidFileSystem;
@@ -13,6 +15,7 @@ public final class RuntimeStorage {
     private static volatile StorageMigration migration;
     private static volatile Path root;
     private static volatile Path aotDirectory;
+    private static FileLock helperUse;
 
     private RuntimeStorage() { }
 
@@ -45,14 +48,62 @@ public final class RuntimeStorage {
         return root != null && root.resolve("sources").equals(config.toAbsolutePath().normalize());
     }
 
-    static Path processDirectory(boolean server) throws IOException {
+    static synchronized JarFile openHelperJar(Payload payload, boolean server) throws IOException {
+        if (root == null) return new JarFile(payload.cacheJar(Agent.configDir(), server).toFile());
         String role = server ? "server" : "client";
-        if (root == null) return Agent.configDir().resolve("PZOptPreloader").resolve(Long.toString(ProcessHandle.current().pid())).resolve(role);
+        Path cache = root.resolve("cache/helpers").resolve(role);
+        try (FileChannel channel = cacheLock(role); FileLock guard = channel.lock()) {
+            Path file = payload.reuseHelperJar(cache, processDirectory(role), server);
+            FileChannel lease = StorageMigration.lockChannel(file.resolveSibling("publish.lock"));
+            JarFile jar;
+            try {
+                helperUse = lease.lock(0, Long.MAX_VALUE, true);
+                jar = new JarFile(file.toFile());
+            } catch (IOException | RuntimeException error) {
+                lease.close();
+                throw error;
+            }
+            // The JVM can resolve further classes from this JAR long after the preload returns.
+            // Keep the shared lock until the OS closes this process's handles.
+            try { StorageMigration.removeUnusedHelpers(cache, file.getParent()); }
+            catch (IOException error) { System.err.println("[PZOptPreloader] " + role + " helper cleanup deferred: " + error); }
+            return jar;
+        }
+    }
+
+    private static Path processDirectory(String role) throws IOException {
         ProcessHandle process = ProcessHandle.current();
         long start = process.info().startInstant().orElseThrow(() -> new IOException("Process start time unavailable")).toEpochMilli();
-        Path directory = root.resolve("cache/processes").resolve(process.pid() + "-" + start).resolve(role);
-        StorageMigration.ensureDirectory(directory);
-        return directory;
+        return root.resolve("cache/processes").resolve(process.pid() + "-" + start).resolve(role);
+    }
+
+    private static FileChannel cacheLock(String role) throws IOException {
+        Path state = root.resolve("state");
+        StorageMigration.ensureDirectory(state);
+        return StorageMigration.lockChannel(state.resolve(role + "-cache.lock"));
+    }
+
+    static synchronized LauncherAot.Result prepareAot(Path launcher, List<String> arguments, String commit) throws Exception {
+        Path directory = aotDirectory(launcher);
+        if (root == null) return LauncherAot.prepare(launcher, directory, arguments, commit);
+        try (FileChannel channel = cacheLock("client"); FileLock guard = channel.lock()) {
+            Path processes = root.resolve("cache/processes");
+            Set<Path> current = StorageMigration.cacheReferences(launcher.getParent(), arguments);
+            StorageMigration.recordAotReferences(processDirectory("client"), current);
+            LauncherAot.Result result = LauncherAot.prepare(launcher, directory, arguments, commit);
+            if (result.cache() != null) {
+                try {
+                    Set<Path> preserve = StorageMigration.launcherPins(launcher);
+                    preserve.addAll(StorageMigration.activeAotReferences(processes));
+                    preserve.addAll(current);
+                    preserve.add(result.cache());
+                    StorageMigration.removeUnreferencedAot(directory, preserve);
+                } catch (IOException | org.json.JSONException error) {
+                    System.err.println("[PZOptPreloader] AOT cleanup deferred: " + error);
+                }
+            }
+            return result;
+        }
     }
 
     static Path aotDirectory(Path launcher) throws IOException {
@@ -65,6 +116,10 @@ public final class RuntimeStorage {
     }
 
     static boolean managingAot(Path directory) { return directory.equals(aotDirectory); }
+
+    static Path aotBootstrapDirectory(Path directory) {
+        return managingAot(directory) ? root.resolve("state/aot-bootstrap") : null;
+    }
 
     public static String pzoCacheDirectory(ZomboidFileSystem fileSystem) {
         return root == null ? fileSystem.getCacheDir() : root.toString();
@@ -105,14 +160,6 @@ public final class RuntimeStorage {
     private static void retireCaches() {
         try {
             StorageMigration.removeDeadProcesses(root.resolve("cache/processes"));
-            Path launcher = LauncherAot.activeLauncher();
-            Path aot = aotDirectory;
-            if (launcher == null || aot == null) return;
-            Set<Path> preserve = StorageMigration.launcherFiles(launcher);
-            List<String> current = ManagementFactory.getRuntimeMXBean().getInputArguments();
-            // Only retire previous files once this process has booted with the selected cache.
-            boolean usingSelected = preserve.stream().anyMatch(path -> current.contains("-XX:AOTCache=" + path));
-            if (usingSelected) StorageMigration.removeUnreferencedAot(aot, StorageMigration.launcherPins(launcher));
         } catch (IOException error) {
             System.err.println("[PZOptPreloader] cache cleanup deferred: " + error);
         }

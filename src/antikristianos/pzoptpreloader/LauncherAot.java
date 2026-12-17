@@ -15,6 +15,8 @@ import org.json.JSONObject;
 
 /** Own Windows client JSON lifecycle; the upstream installer and its tuning writer stay bypassed. */
 public final class LauncherAot {
+    private static final String AGENT_PATH = "-agentpath:";
+    private static final String BOOTSTRAP_RESOURCE = "native/windows/pzopt-aot.dll";
     public record Result(String state, String setupNotice, Path cache, boolean changed) { }
     public static volatile String status = "not checked";
     private static String setupNotice;
@@ -36,7 +38,7 @@ public final class LauncherAot {
         if (launcher == null) { status = "manual/custom launch; no active ProjectZomboid64.json"; return; }
         try {
             Payload payload = RuntimeState.payload != null ? RuntimeState.payload : new Payload(Payload.discover());
-            Result result = prepare(launcher, RuntimeStorage.aotDirectory(launcher),
+            Result result = RuntimeStorage.prepareAot(launcher,
                     ManagementFactory.getRuntimeMXBean().getInputArguments(), payload.build.getProperty("commit", "unknown"));
             status = result.state(); setupNotice = result.setupNotice();
         } catch (Exception error) {
@@ -89,7 +91,9 @@ public final class LauncherAot {
             jars.add(path.toAbsolutePath().toString());
         }
         if (jars.isEmpty()) throw new IOException("Launcher has no JAR classpath");
-        List<String> retained = vm.stream().filter(value -> !managedOption(value)).toList();
+        Path bootstrapDirectory = RuntimeStorage.aotBootstrapDirectory(cacheDirectory);
+        List<String> retained = vm.stream().filter(value -> !managedOption(value)
+            && !(owned && bootstrapOption(value, bootstrapDirectory))).toList();
         // Explicit classpath choices remain authoritative; never silently discard another directory/resource root.
         String baseClasspath = String.join(File.pathSeparator, jars);
         for (String value : retained) if (value.startsWith("-Djava.class.path=")
@@ -111,14 +115,30 @@ public final class LauncherAot {
         String profile = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(identity.toString().getBytes(StandardCharsets.UTF_8))).substring(0, 24);
         Files.createDirectories(cacheDirectory);
         Path cache = cacheDirectory.toAbsolutePath().normalize().resolve("client-" + profile + ".aot");
-        boolean ready = Files.isRegularFile(cache) && Files.size(cache) > 0;
+        String useOption = "-XX:AOTCache=" + cache;
+        String recordOption = "-XX:AOTCacheOutput=" + cache;
+        String bootstrap = bootstrapDirectory == null ? null : prepareBootstrap(bootstrapDirectory);
+        // Steam can restore the stock JSON independently of the files in managed storage.
+        // In that case arm a guarded training boot even if the previous archive survives.
+        boolean configured = bootstrap == null || owned && vm.contains(bootstrap);
+        boolean recording = owned && processArgs.contains("-Dpzoptpreloader.aotManaged=true")
+            && processArgs.contains(recordOption) && (bootstrap == null || processArgs.contains(bootstrap));
+        boolean using = processArgs.contains(useOption);
+        boolean mapped = using && vmSharesArchive();
+        boolean ready = configured && Files.isRegularFile(cache) && Files.size(cache) > 0 && (!using || mapped);
+        // The JVM writes the archive after Java shutdown. Arm the next boot while this
+        // recording is running so the next JVM can use the completed archive immediately.
+        // Auto mode still starts normally if training was interrupted or the archive was rejected.
+        boolean useNext = ready || recording;
         List<String> desired = new ArrayList<>(retained);
         if (!desired.contains("-Djava.class.path=" + classpath)) desired.add("-Djava.class.path=" + classpath);
+        if (bootstrap != null) desired.add(bootstrap);
         desired.add("-XX:-AOTClassLinking"); desired.add("-Dpzoptpreloader.aotManaged=true");
         if (desired.stream().noneMatch(value -> value.startsWith("-Xlog:") && value.contains("aot"))) desired.add("-Xlog:aot=info");
-        if (ready) { desired.add("-XX:AOTMode=auto"); desired.add("-XX:AOTCache=" + cache); }
-        else desired.add("-XX:AOTCacheOutput=" + cache);
-        if (desired.equals(vm)) return new Result(ready ? "cache use configured: " + cache : "recording configured; cache is assembled on normal exit: " + cache, null, cache, false);
+        if (useNext) { desired.add("-XX:AOTMode=auto"); desired.add(useOption); }
+        else desired.add(recordOption);
+        if (desired.equals(vm)) return new Result(mapped ? "managed cache mapped: " + cache
+            : useNext ? "cache use configured: " + cache : "recording configured for next start: " + cache, null, cache, false);
         int[] span = vmArgsSpan(text);
         String replacement = new JSONArray(desired).toString(2);
         if (text.contains("\r\n")) replacement = replacement.replace("\n", "\r\n");
@@ -141,10 +161,15 @@ public final class LauncherAot {
                 updateOpenLauncher(launcher, original, bytes);
             }
         } finally { Files.deleteIfExists(temporary); }
-        return new Result(ready ? "cache use prepared for a future normal start" : "cache recording prepared for a future normal start", owned ? null : "initial", cache, true);
+        String state = recording ? "recording this session; next start will use " + cache
+            : ready ? "cache use prepared for a future normal start: " + cache
+            : using ? "managed cache was unavailable or rejected; recording prepared for next start: " + cache
+            : "cache recording prepared for a future normal start: " + cache;
+        return new Result(state, owned ? null : "initial", cache, true);
     }
 
     public static synchronized String takeSetupNotice() { String notice = setupNotice; setupNotice = null; return notice; }
+    static boolean vmSharesArchive() { return System.getProperty("java.vm.info", "").endsWith(", sharing"); }
     private static boolean previousManagedClasspath(String value, List<String> jars, Path cacheDirectory) {
         return InstalledClasspath.previousManagedClasspath(value, jars, cacheDirectory)
             || RuntimeStorage.managingAot(cacheDirectory) && InstalledClasspath.previousManagedClasspath(value, jars,
@@ -152,6 +177,39 @@ public final class LauncherAot {
     }
     static boolean aotOption(String value) { return value.startsWith("-XX:AOTCache") || value.startsWith("-XX:AOTMode=") || value.startsWith("-XX:AOTConfiguration=") || value.equals("-XX:+AOTClassLinking"); }
     static boolean managedOption(String value) { return value.startsWith("-XX:AOTCacheOutput=") || value.startsWith("-XX:AOTCache=") || value.startsWith("-XX:AOTMode=") || value.equals("-XX:-AOTClassLinking") || value.equals("-XX:+AOTClassLinking") || value.equals("-Dpzoptpreloader.aotManaged=true") || value.equals("-Xlog:aot=info"); }
+
+    private static boolean bootstrapOption(String value, Path directory) {
+        if (directory == null || !value.startsWith(AGENT_PATH)) return false;
+        try {
+            Path file = Path.of(value.substring(AGENT_PATH.length()));
+            return directory.equals(file.getParent()) && file.getFileName().toString().matches("pzopt-aot-[0-9a-f]{24}\\.dll");
+        } catch (InvalidPathException invalid) {
+            return false;
+        }
+    }
+
+    private static String prepareBootstrap(Path directory) throws IOException {
+        byte[] binary;
+        try (InputStream input = LauncherAot.class.getResourceAsStream(BOOTSTRAP_RESOURCE)) {
+            if (input == null) throw new IOException("Windows AOT bootstrap missing from the Preloader JAR");
+            binary = input.readAllBytes();
+        }
+        String identity = Compatibility.hash(binary).substring(0, 24);
+        Path target = directory.resolve("pzopt-aot-" + identity + ".dll");
+        if (target.toString().contains("=")) throw new IOException("The AOT bootstrap path contains '='");
+        StorageMigration.ensureDirectory(directory);
+        if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS) || !Arrays.equals(binary, Files.readAllBytes(target))) {
+            Path temporary = Files.createTempFile(directory, ".pzopt-aot-", ".tmp");
+            try {
+                Files.write(temporary, binary);
+                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+                Files.deleteIfExists(temporary);
+            }
+        }
+        return AGENT_PATH + target;
+    }
+
     private static void updateOpenLauncher(Path launcher, byte[] original, byte[] changed) throws IOException {
         try (FileChannel channel = FileChannel.open(launcher, StandardOpenOption.READ, StandardOpenOption.WRITE);
              FileLock lock = channel.tryLock()) {

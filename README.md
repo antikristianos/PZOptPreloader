@@ -2,7 +2,7 @@
 
 Maintained by Antikristianos. Developed with ChatGPT / Codex assistance.
 
-Source for package `PZOptPreloader_WIP`, game slice `42.23`, mod version `1.15.2`. Java 25 bytecode; use JDK 25 to read the game's dependencies.
+Source for package `PZOptPreloader_WIP`, game slice `42.23`, mod version `1.16.1`. Java 25 bytecode; use JDK 25 to read the game's dependencies.
 
 This repository contains the Java files used by this artifact, its embedded data, and the associated runtime scripts. It excludes internal planning, reports, credentials, compiled mods and third-party dependencies.
 
@@ -15,6 +15,8 @@ Supply your legally obtained game and ZombieBuddy files. Run:
 ```
 
 The script checks dependency hashes and every rebuilt class/resource against the published artifact. It writes only under `build`; it does not install, sign, or run the mod. Archive bytes may differ from the signed Workshop JAR.
+
+The Preloader's Windows AOT bootstrap builds from the included C source using MSVC x64 and the Windows SDK. Byte verification requires the matching toolchain.
 
 `source-publication.json` identifies the Steam upload, branch, tag and original JAR SHA-256. Hashes and matching bytecode establish correspondence; they do not constitute a security audit.
 

@@ -7,6 +7,7 @@ import java.nio.file.*;
 import java.security.ProtectionDomain;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.jar.JarFile;
 import net.bytebuddy.jar.asm.*;
 
@@ -26,7 +27,12 @@ public final class RuntimeState {
             status = "disabled by user setting"; return;
         }
         server = detectServer(System.getProperty("sun.java.command", ""));
-        if (!server) AotBridge.validate();
+        if (!server) {
+            // ConcurrentHashMap resolves this bootstrap class only when its counters contend.
+            // Initialize it on the preload thread before game workers and transformer callbacks overlap.
+            ThreadLocalRandom.current();
+            AotBridge.validate();
+        }
         String actual = String.valueOf(Class.forName("zombie.GitVersion").getField("REVISION").get(null));
         RuntimeStorage.start(actual);
         if (!server) {
@@ -68,7 +74,7 @@ public final class RuntimeState {
             for(Class<?> cls:loaded.keySet())if(candidate.selected(cls.getName().replace('.','/'),false))pending.put(cls,new LambdaAdapter.Prepared(
                 RuntimeStorage.routeWriters(cls.getName().replace('.','/'), candidate.classBytes(cls.getName().replace('.','/'),server)),null,null));
         }
-        helperJar = new JarFile(candidate.writeHelperJar(RuntimeStorage.processDirectory(server), server).toFile());
+        helperJar = RuntimeStorage.openHelperJar(candidate, server);
         }catch(Exception failed){
             releaseSource();throw new Payload.SourceUnavailable("incompatible","Early class preparation refused: "+failed.getMessage(),candidate.root);
         }
@@ -77,6 +83,7 @@ public final class RuntimeState {
             System.out.println("[PZOptPreloader] Verified installed manual ADP owns WorldSimulation; massScaler and complete ADP physics retained. "
                 +(candidate.manualAdpOptimizedPhysics()?"Existing optcompat vehicle smoothing/step hooks retained.":"PZOpt vehicle smoothing/step overrides are inactive for this standard ADP process; saved options are unchanged."));
         instrumentation.appendToSystemClassLoaderSearch(helperJar);
+        System.out.println("[PZOptPreloader] helper JAR: " + helperJar.getName());
         instrumentation.addTransformer(new Transformer(), false);
         if(signedPzfb!=null)PzfbSignedPackages.define(signedPzfb);
         if(!server)ManualAdpCompatibility.defineSignedPhysics(candidate,instrumentation);

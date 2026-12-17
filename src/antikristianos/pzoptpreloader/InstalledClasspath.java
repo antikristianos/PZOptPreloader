@@ -84,7 +84,7 @@ public final class InstalledClasspath {
         if(!methods[0]&&!methods[1])return;
         if(!methods[0]||!methods[1]||!files.keySet().containsAll(required))throw new IOException("Incomplete installed PZFB class family");
     }
-    private static boolean matches(Path jar,Map<String,byte[]> files)throws IOException {
+    static boolean matches(Path jar,Map<String,byte[]> files)throws IOException {
         if(!Files.isRegularFile(jar,LinkOption.NOFOLLOW_LINKS))return false;
         try(JarFile input=new JarFile(jar.toFile())){
             if(input.size()!=files.size())return false;
