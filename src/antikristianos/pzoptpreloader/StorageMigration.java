@@ -410,14 +410,19 @@ final class StorageMigration {
 
     static Set<Path> launcherFiles(Path launcher) throws IOException {
         JSONArray args = launcherArgs(launcher);
+        List<String> values = new ArrayList<>();
+        if (args != null) for (int i = 0; i < args.length(); i++) values.add(args.optString(i));
+        return cacheReferences(launcher.toAbsolutePath().getParent(), values);
+    }
+
+    static Set<Path> cacheReferences(Path base, List<String> arguments) {
         Set<Path> paths = new HashSet<>();
-        if (args != null) for (int i = 0; i < args.length(); i++) {
-            String arg = args.optString(i);
+        for (String arg : arguments) {
             if (arg.startsWith("-XX:AOTCache=") || arg.startsWith("-XX:AOTCacheOutput=")) {
-                paths.add(launcher.toAbsolutePath().getParent().resolve(arg.substring(arg.indexOf('=') + 1)).normalize());
+                paths.add(base.resolve(arg.substring(arg.indexOf('=') + 1)).normalize());
             } else if (arg.startsWith("-Djava.class.path=")) {
                 for (String entry : arg.substring("-Djava.class.path=".length()).split(java.util.regex.Pattern.quote(File.pathSeparator))) {
-                    if (!entry.isBlank()) paths.add(launcher.toAbsolutePath().getParent().resolve(entry).normalize());
+                    if (!entry.isBlank()) paths.add(base.resolve(entry).normalize());
                 }
             }
         }
@@ -448,6 +453,63 @@ final class StorageMigration {
         }
     }
 
+    static void recordAotReferences(Path process, Set<Path> paths) throws IOException {
+        List<String> files = paths.stream().filter(file -> isAot(file) || isClasspathJar(file))
+            .map(Path::toString).sorted().toList();
+        if (files.isEmpty()) return;
+        ensureDirectory(process);
+        write(process.resolve("aot-pins"), new JSONArray(files).toString());
+    }
+
+    static Set<Path> activeAotReferences(Path processes) throws IOException {
+        Set<Path> paths = new HashSet<>();
+        for (Path process : children(processes)) {
+            if (!Boolean.TRUE.equals(processAlive(process))) continue;
+            Path marker = process.resolve("client/aot-pins");
+            if (!Files.exists(marker, NOFOLLOW_LINKS) || !plain(marker).isRegularFile()) continue;
+            JSONArray files = new JSONArray(Files.readString(marker));
+            for (int i = 0; i < files.length(); i++) paths.add(Path.of(files.getString(i)).toAbsolutePath().normalize());
+        }
+        return paths;
+    }
+
+    static void removeUnusedHelpers(Path cache, Path selected) throws IOException {
+        for (Path directory : children(cache)) {
+            if (directory.equals(selected) || !directory.getFileName().toString().matches("[0-9a-f]{24}")) continue;
+            try {
+                if (!plain(directory).isDirectory()) continue;
+                Path publish = directory.resolve("publish.lock");
+                List<Path> files = children(directory);
+                boolean known = true;
+                for (Path file : files) {
+                    String name = file.getFileName().toString();
+                    BasicFileAttributes attributes = plain(file);
+                    if (!attributes.isRegularFile() || !(name.equals("pzopt.jar") || name.matches("pzopt-[0-9]+\\.tmp")
+                            || name.equals("publish.lock") && attributes.size() == 0)) {
+                        known = false;
+                        break;
+                    }
+                }
+                if (!known) continue;
+                try (FileChannel publisher = lockChannel(publish); FileLock guard = publisher.tryLock()) {
+                    if (guard == null) continue;
+                    for (Path file : files) if (!file.equals(publish)) {
+                        plain(file);
+                        Files.delete(file);
+                    }
+                } catch (OverlappingFileLockException active) {
+                    continue;
+                }
+                plain(publish);
+                Files.delete(publish);
+                plain(directory);
+                Files.delete(directory);
+            } catch (IOException error) {
+                System.err.println("[PZOptPreloader] previous helper files retained: " + error);
+            }
+        }
+    }
+
     private static boolean isAot(Path file) {
         return file.getFileName().toString().matches("client-[a-f0-9]{24}\\.aot");
     }
@@ -466,20 +528,24 @@ final class StorageMigration {
 
     static void removeDeadProcesses(Path directory) throws IOException {
         for (Path process : children(directory)) {
-            String[] parts = process.getFileName().toString().split("-", 2);
-            if (!parts[0].matches("[0-9]{1,10}") || parts.length == 2 && !parts[1].matches("[0-9]{1,15}")) continue;
-            if (ProcessHandle.of(Long.parseLong(parts[0])).filter(handle -> parts.length == 1 || handle.info().startInstant()
-                    .map(start -> Long.toString(start.toEpochMilli()).equals(parts[1])).orElse(true)).isPresent()) continue;
+            if (!Boolean.FALSE.equals(processAlive(process))) continue;
             if (!plain(process).isDirectory()) continue;
             List<Path> roles = children(process);
             if (roles.stream().anyMatch(role -> !Set.of("client", "server").contains(role.getFileName().toString()))) continue;
             for (Path role : roles) {
-                if (children(role).stream().anyMatch(file -> !Set.of("pzopt.jar", "filtered-media").contains(file.getFileName().toString()))) continue;
+                if (children(role).stream().anyMatch(file -> !Set.of("pzopt.jar", "filtered-media", "aot-pins").contains(file.getFileName().toString()))) continue;
                 try { deleteTree(role); }
                 catch (IOException error) { System.err.println("[PZOptPreloader] previous process files retained: " + error); }
             }
             if (children(process).isEmpty()) { plain(process); Files.delete(process); }
         }
+    }
+
+    private static Boolean processAlive(Path process) {
+        String[] parts = process.getFileName().toString().split("-", 2);
+        if (!parts[0].matches("[0-9]{1,10}") || parts.length == 2 && !parts[1].matches("[0-9]{1,15}")) return null;
+        return ProcessHandle.of(Long.parseLong(parts[0])).filter(handle -> parts.length == 1 || handle.info().startInstant()
+            .map(start -> Long.toString(start.toEpochMilli()).equals(parts[1])).orElse(true)).isPresent();
     }
 
     static void deleteTree(Path directory) throws IOException {
@@ -532,9 +598,9 @@ final class StorageMigration {
         return HexFormat.of().formatHex(digest.digest());
     }
 
-    private static FileChannel lockChannel(Path path) throws IOException {
+    static FileChannel lockChannel(Path path) throws IOException {
         plain(path.getParent());
-        return FileChannel.open(path, StandardOpenOption.CREATE, StandardOpenOption.WRITE, NOFOLLOW_LINKS);
+        return FileChannel.open(path, StandardOpenOption.CREATE, StandardOpenOption.READ, StandardOpenOption.WRITE, NOFOLLOW_LINKS);
     }
 
     private static void write(Path path, String content) throws IOException {
