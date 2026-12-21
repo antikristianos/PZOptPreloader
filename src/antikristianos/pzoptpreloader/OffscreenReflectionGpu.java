@@ -211,7 +211,7 @@ final class OffscreenReflectionGpu {
         if(!source||current==null||program<=0)return;Uniforms u=uniforms(program);Target t=current;TOUCHED.add(program);
         GL20.glUniform4f(u.clip,t.vp[2]/t.w,t.vp[3]/t.h,-(float)t.top/t.h,1);GL20.glUniform1f(u.pass,centreActor?2:1);GL20.glUniform4f(u.view,t.vp[0],t.vp[1],t.vp[2],t.vp[3]);GL20.glUniform2f(u.origin,t.vp[0]-t.pad,t.vp[1]);
     }
-    static void renderActor(ModelSlotRenderData data,ModelCameraRenderData camera,boolean centreOnly,boolean currentModel){
+    static void renderActor(ModelSlotRenderData data,ModelCameraRenderData camera,boolean centreOnly,boolean currentModel,float modelRadius,float modelHeight){
         if(current==null||finished||(centreOnly&&!current.refreshMoving&&!currentModel))return;
         OffscreenReflectionAccess access=OffscreenReflectionAccess.get();var core=zombie.core.Core.getInstance();
         int projectionDepth=access.matrixDepth(core.projectionMatrixStack),modelDepth=access.matrixDepth(core.modelViewMatrixStack);
@@ -237,7 +237,7 @@ final class OffscreenReflectionGpu {
             GL11.glEnable(GL11.GL_DEPTH_TEST);GL11.glDepthFunc(GL11.GL_LEQUAL);
             GL11.glColorMask(true,true,true,true);GL11.glDepthMask(true);
             access.renderModel(data);actorCopies++;
-            if(currentModel)includeModel(current,access,own);
+            if(currentModel)includeModel(current,access,own,modelRadius,modelHeight);
         }
         catch(Throwable error){OffscreenReflectionState.fail(error);}
         finally{
@@ -250,12 +250,12 @@ final class OffscreenReflectionGpu {
         }
     }
     private static float[] modelDepths=new float[0];
-    private static void includeModel(Target t,OffscreenReflectionAccess access,ModelCamera camera){
+    private static void includeModel(Target t,OffscreenReflectionAccess access,ModelCamera camera,float modelRadius,float modelHeight){
         float x=camera.x-access.originX(frame),y=camera.y-access.originY(frame);
         float u=x-y,v=x+y-6f*camera.z;
         float cx=(u-t.mapping[1])/t.mapping[0]-t.vp[0]+t.pad,cy=(v-t.mapping[3])/t.mapping[2]-t.vp[1];
-        // Include the complete model, including its animated head and attachments.
-        float halfWidth=4f/Math.abs(t.mapping[0]),height=14f/Math.abs(t.mapping[2]);
+        // Include the complete model, including its attachments.
+        float halfWidth=modelRadius/Math.abs(t.mapping[0]),height=modelHeight/Math.abs(t.mapping[2]);
         float left=2f*(cx-halfWidth)/t.w-1,right=2f*(cx+halfWidth)/t.w-1;
         float bottom=2f*(cy-height*.25f)/t.h-1,top=2f*(cy+height)/t.h-1;
         if(!t.currentModels){

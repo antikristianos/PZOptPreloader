@@ -26,12 +26,12 @@ public final class WallReflectionSource {
     private static final Map<Integer,Source> BY_DEPTH=new HashMap<>();
     private record TreeMaterial(Texture trunk,Texture foliage,int r,int g,int b){ }
     private static final class TreeHolders {
-        TreeMaterial material;final Map<Integer,TreeMaterial> playerMaterials=new HashMap<>();
-        final Set<Source> sources=Collections.newSetFromMap(new IdentityHashMap<>());
+        TreeMaterial material;
+        final Map<Source,TreeMaterial> copies=new IdentityHashMap<>();
     }
     private static final Map<IsoTree,TreeHolders> TREE_HOLDERS=new IdentityHashMap<>(); // render thread only
     private static final java.util.concurrent.ConcurrentHashMap<Texture,Boolean> WANTED=new java.util.concurrent.ConcurrentHashMap<>(); // render thread
-    private record CompositeUniforms(boolean composite,int on){ }
+    private record CompositeUniforms(boolean composite,int on,int swayPhysicalReplay){ }
     private static final Map<Integer,CompositeUniforms> COMPOSITES=new HashMap<>();
     private static long captures,sourceDraws,compositeDraws,nativeBegins,nativeFrees,rebuilds;
     private static final java.util.concurrent.ConcurrentLinkedQueue<Source> REBUILD=new java.util.concurrent.ConcurrentLinkedQueue<>();
@@ -298,7 +298,7 @@ public final class WallReflectionSource {
         final TextureDraw.GenericDrawer end=new TextureDraw.GenericDrawer(){@Override public void render(){
             Source completed=renderingSource;renderingSource=null;sourceGpu=false;
             if(bound){if(completed!=null&&completed.valid)completed.hasPixels=true;GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER,drawFbo);GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER,readFbo);GL11.glViewport(viewport[0],viewport[1],viewport[2],viewport[3]);bound=false;}
-            if(completed!=null&&completed.valid){completed.rebuildQueued=false;updateTreeMaterials(completed,treeMaterials);if(completed.hasPixels)try{WallReflectionLighting.finish(completed.depth.getID(),completed.fbo,completed.depthId);}catch(Throwable error){completed.valid=false;fail(error);}}
+            if(completed!=null&&completed.valid){updateTreeMaterials(completed,treeMaterials);completed.rebuildQueued=false;if(completed.hasPixels)try{WallReflectionLighting.finish(completed.depth.getID(),completed.fbo,completed.depthId);}catch(Throwable error){completed.valid=false;fail(error);}}
         }@Override public void postRender(){treeMaterials.clear();openings.clear();}};
     }
     /** Native full-tree drawing selects nearest filtering; keep that choice private to this source. */
@@ -419,7 +419,8 @@ public final class WallReflectionSource {
         int program=source==null?0:GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
         CompositeUniforms uniforms=source==null?null:COMPOSITES.computeIfAbsent(program,p->new CompositeUniforms(
             GL20.glGetUniformLocation(p,"pzSsrMapC")>=0&&GL20.glGetUniformLocation(p,"chunkDepth")>=0,
-            GL20.glGetUniformLocation(p,OffscreenReflectionShaders.PHYSICAL_MASK_ON)));
+            GL20.glGetUniformLocation(p,OffscreenReflectionShaders.PHYSICAL_MASK_ON),
+            GL20.glGetUniformLocation(p,SwayLightingShader.PHYSICAL_REPLAY)));
         // The camera bake must not add another reflection for a physical barrier.
         boolean barrier=source!=null&&(source.hasClosedDoubleDoor||source.hasLogWall);
         boolean physicalOwner=source!=null&&(source.hasTrees||barrier)&&uniforms.composite&&uniforms.on>=0;
@@ -435,11 +436,14 @@ public final class WallReflectionSource {
             if(source.hasTrees)shade=TreeReflectionLighting.beginReplay(source.depth.getID());
             GL11.glColorMask(false,false,false,false);GL11.glDepthMask(false);GL11.glDisable(GL11.GL_DEPTH_TEST);
             if(physicalOwner)GL20.glUniform1f(uniforms.on,2);
+            // These textures describe the physical capture; the current wind attributes describe the camera chunk.
+            if(uniforms.swayPhysicalReplay>=0)GL20.glUniform1i(uniforms.swayPhysicalReplay,1);
             GL13.glActiveTexture(GL13.GL_TEXTURE0);GL11.glBindTexture(GL11.GL_TEXTURE_2D,source.colourId);
             GL13.glActiveTexture(GL13.GL_TEXTURE1);GL11.glBindTexture(GL11.GL_TEXTURE_2D,source.depthId);GL13.glActiveTexture(GL13.GL_TEXTURE0);
             GL12.glDrawRangeElements(mode,start,end,count,type,offset);compositeDraws++;
             if(OffscreenReflectionRepair.nativeReady())OffscreenReflectionGpu.compositeElements(mode,start,end,count,type,offset,physicalOwner);
         }catch(Throwable error){source.valid=false;fail(error);}finally{
+            if(uniforms.swayPhysicalReplay>=0)GL20.glUniform1i(uniforms.swayPhysicalReplay,0);
             if(shade!=null)shade.close();
             if(uniforms.on>=0)GL20.glUniform1f(uniforms.on,0);
             GL13.glActiveTexture(GL13.GL_TEXTURE0);GL11.glBindTexture(GL11.GL_TEXTURE_2D,source.colour.getID());
@@ -454,19 +458,30 @@ public final class WallReflectionSource {
     private static void updateTreeMaterials(Source source,Map<IsoTree,TreeMaterial> materials){
         for(Iterator<IsoTree> it=source.treeMaterials.iterator();it.hasNext();){
             IsoTree tree=it.next();if(materials.containsKey(tree))continue;
-            TreeHolders holders=TREE_HOLDERS.get(tree);if(holders!=null){holders.sources.remove(source);if(holders.sources.isEmpty())TREE_HOLDERS.remove(tree);}it.remove();
+            TreeHolders holders=TREE_HOLDERS.get(tree);if(holders!=null){holders.copies.remove(source);if(holders.copies.isEmpty())TREE_HOLDERS.remove(tree);}it.remove();
         }
         for(var item:materials.entrySet()){
             TreeHolders holders=TREE_HOLDERS.computeIfAbsent(item.getKey(),tree->new TreeHolders());
-            int player=sourcePlayer(source);TreeMaterial next=item.getValue(),previous=holders.playerMaterials.put(player,next);
-            // Sprite identity is shared; square lighting is native per-player state.
-            boolean textureChanged=holders.material!=null&&(holders.material.trunk()!=next.trunk()||holders.material.foliage()!=next.foliage());
-            boolean lightChanged=previous!=null&&!previous.equals(next);
+            TreeMaterial next=item.getValue(),previous=holders.copies.put(source,next);
+            boolean textureChanged=holders.material!=null&&!sameTreeTextures(holders.material,next);
+            // Compare this chunk with its own last capture. A refresh requested by a neighbour
+            // consumes that change without sending it back through the chunk cache.
+            boolean lightChanged=!source.rebuildQueued&&previous!=null&&!previous.equals(next);
             holders.material=next;
-            if(textureChanged||lightChanged)for(Source other:holders.sources)
-                if(other!=source&&(textureChanged||sourcePlayer(other)==player))request(other);
-            holders.sources.add(source);source.treeMaterials.add(item.getKey());
+            if(textureChanged||lightChanged){
+                int player=sourcePlayer(source);
+                for(var copy:holders.copies.entrySet()){
+                    Source other=copy.getKey();
+                    if(other==source)continue;
+                    if(textureChanged&&!sameTreeTextures(copy.getValue(),next)
+                        ||lightChanged&&sourcePlayer(other)==player&&!copy.getValue().equals(next))request(other);
+                }
+            }
+            source.treeMaterials.add(item.getKey());
         }
+    }
+    private static boolean sameTreeTextures(TreeMaterial left,TreeMaterial right){
+        return left.trunk()==right.trunk()&&left.foliage()==right.foliage();
     }
     private static int sourcePlayer(Source source){
         FBORenderLevels levels=source.owner.getRenderLevels();return levels==null?-1:levels.getPlayerIndex();
@@ -476,6 +491,7 @@ public final class WallReflectionSource {
         long frame=SpriteRenderer.instance.states.getPopulating().time;if(frame==drainFrame)return;drainFrame=frame;
         for(int count=0;count<256;count++){
             Source source=REBUILD.poll();if(source==null)break;
+            if(!source.rebuildQueued)continue;
             if(source.removed||source.owner.chunk!=source.chunk||source.owner.depth!=source.depth){source.rebuildQueued=false;continue;}
             FBORenderLevels levels=source.owner.getRenderLevels();if(levels==null){source.rebuildQueued=false;continue;}
             levels.invalidateLevel(source.owner.getMinLevel(),FBORenderChunk.DIRTY_OBJECT_MODIFY);rebuilds++;

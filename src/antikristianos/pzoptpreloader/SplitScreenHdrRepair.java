@@ -39,11 +39,25 @@ public final class SplitScreenHdrRepair {
         JSONObject pins=profile.optJSONObject(owner);if(pins==null)return source;
         if(!new ClassReader(source).getClassName().equals(owner))throw new IOException("Native HDR class identity differs");
         Map<String,String> expected=new TreeMap<>();for(String method:pins.keySet())expected.put(method,pins.getString(method));
+        if(native423){
+            // c00dd209 retains the reviewed e0bbea19 TextureDraw methods at the HDR boundary.
+            String releaseKey=NativeSource.BUILD_423_COMPOSITE_COMMIT.equals(commit)
+                ?NativeSource.BUILD_423_CONDITIONS_COMMIT:commit;
+            JSONObject release=Pins.PROFILES.optJSONObject(releaseKey);
+            JSONObject changes=release==null?null:release.optJSONObject(owner);
+            if(changes!=null)for(String method:changes.keySet())expected.put(method,changes.getString(method));
+        }
         Map<String,String> actual=Compatibility.methods(source);
-        if(!actual.keySet().equals(expected.keySet())||expected.entrySet().stream().anyMatch(pin->{
+        if(!actual.keySet().equals(expected.keySet())) {
+            var added=new TreeSet<>(actual.keySet());added.removeAll(expected.keySet());
+            var removed=new TreeSet<>(expected.keySet());removed.removeAll(actual.keySet());
+            throw new IOException("Unsupported native HDR method inventory: "+owner+" added="+added+" removed="+removed);
+        }
+        for(var pin:expected.entrySet()){
             String fingerprint=actual.get(pin.getKey());
-            return !pin.getValue().equals(fingerprint)&&!(native423&&NativeSource.rc1RepairPin(pin.getValue(),fingerprint));
-        }))throw new IOException("Unsupported native HDR method boundary: "+owner);
+            if(!pin.getValue().equals(fingerprint)&&!(native423&&NativeSource.rc1RepairPin(pin.getValue(),fingerprint)))
+                throw new IOException("Unsupported native HDR method boundary: "+owner+"."+pin.getKey()+" ("+pin.getValue()+" -> "+fingerprint+")");
+        }
         if(!Set.of(H,L,F,P,"pzopt/HdrExposure","zombie/core/textures/TextureDraw","zombie/iso/weather/WeatherShader").contains(owner))return source;
         ClassReader reader=new ClassReader(source);ClassWriter out=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);Map<String,Field> fields=new LinkedHashMap<>();
         reader.accept(new ClassVisitor(Opcodes.ASM9){@Override public FieldVisitor visitField(int a,String n,String d,String s,Object v){if(split(owner,n))fields.put(n,new Field(a,n,d));return null;}},ClassReader.SKIP_CODE);

@@ -65,8 +65,16 @@ public final class OffscreenReflectionState {
         long frame=SpriteRenderer.instance.states.getPopulating().time;if(c.frame!=frame){c.frame=frame;c.queued=false;c.next=0;c.currentModels.clear();}return c;
     }
     private static boolean currentAnimal(IsoMovingObject object){return object instanceof IsoAnimal&&NativeSource.builtFor423(RuntimeState.payload);}
-    private static boolean currentModel(IsoMovingObject object){return (object instanceof IsoAnimal||object instanceof IsoPlayer)&&NativeSource.builtFor423(RuntimeState.payload);}
+    static boolean currentModel(IsoMovingObject object){
+        return (object instanceof BaseVehicle||object instanceof IsoAnimal||object instanceof IsoPlayer)
+            &&NativeSource.builtFor423(RuntimeState.payload);
+    }
+    static boolean canReflectIndependently(IsoMovingObject object){
+        return !(object instanceof IsoGameCharacter character&&character.isSeatedInVehicle()
+            &&NativeSource.builtFor423(RuntimeState.payload));
+    }
     public static boolean skipNativeMoving(IsoMovingObject object){
+        if(!canReflectIndependently(object))return enabled();
         if(currentModel(object)&&enabled()&&commands(IsoCamera.frameState.playerIndex).currentModels.contains(object)){
             if(object instanceof IsoAnimal)nativeAnimalBoxesSkipped++;
             return true;
@@ -98,6 +106,8 @@ public final class OffscreenReflectionState {
                     boolean retained=false;for(int other=0;other<IsoPlayer.numPlayers&&other<4;other++)if(IsoPlayer.players[other]!=null&&wanted(object,other)){retained=true;break;}
                     if(!retained){track(object,false);index--;}continue;
                 }
+                // The independent actor raster has no cabin mask. Only the vehicle supplies the occupied cabin.
+                if(!canReflectIndependently(object))continue;
                 boolean direct=currentModel(object),centreOnly=!wanted(object,player,false);
                 if(centreOnly&&!refreshCentre&&!direct)continue;
                 int near=a.near(f,object);if(near<2)continue;
@@ -106,10 +116,26 @@ public final class OffscreenReflectionState {
                 ModelManager.ModelSlot slot=character!=null?(character.legsSprite==null?null:character.legsSprite.modelSlot):(object.getSprite()==null?null:object.getSprite().modelSlot);
                 if(slot==null||!slot.active||slot.remove){track(object,false);index--;continue;}
                 if(slot.model==null||slot.model.model==null||!slot.model.model.isReady())continue;
+                if(direct&&object instanceof BaseVehicle){
+                    var shader=slot.model.model.effect;
+                    if(shader==null||!OffscreenReflectionShaders.vehicleProjection(shader.getName()))continue;
+                }
                 ActorDraw draw=c.actor();ModelSlotRenderData data=null;ModelCameraRenderData camera=null;
                 try{
                     data=snapshotSource(slot);
-                    camera=ModelCameraRenderData.s_pool.alloc();camera.init(character!=null?CharacterModelCamera.instance:VehicleModelCamera.instance,slot);
+                    camera=ModelCameraRenderData.s_pool.alloc();
+                    if(direct&&object instanceof BaseVehicle vehicle){
+                        // This raster needs the vehicle's world projection even when the ordinary model uses a bitmap.
+                        camera.init(VehicleModelCamera.instance,0f,true,vehicle.getX(),vehicle.getY(),vehicle.getZ(),false);
+                        var script=vehicle.getScript();
+                        var extents=script==null?null:script.getExtents();
+                        draw.modelRadius=extents==null?6f:Math.max(4f,Math.abs(extents.x)+Math.abs(extents.z)+2f);
+                        draw.modelHeight=extents==null?18f:Math.max(14f,draw.modelRadius+6f*Math.abs(extents.y)+2f);
+                    }else{
+                        camera.init(character!=null?CharacterModelCamera.instance:VehicleModelCamera.instance,slot);
+                        draw.modelRadius=4f;
+                        draw.modelHeight=14f;
+                    }
                     draw.data=data;draw.camera=camera;draw.centreOnly=centreOnly;draw.currentModel=direct;
                     SpriteRenderer.instance.drawGeneric(draw);modelSnapshots++;
                     if(direct){c.currentModels.add(object);if(currentAnimal(object))currentAnimalSnapshots++;}
@@ -152,7 +178,8 @@ public final class OffscreenReflectionState {
     }
     private static final class ActorDraw extends TextureDraw.GenericDrawer {
         ModelSlotRenderData data;ModelCameraRenderData camera;boolean centreOnly,currentModel;
-        @Override public void render(){if(data!=null&&camera!=null)OffscreenReflectionGpu.renderActor(data,camera,centreOnly,currentModel);}
+        float modelRadius,modelHeight;
+        @Override public void render(){if(data!=null&&camera!=null)OffscreenReflectionGpu.renderActor(data,camera,centreOnly,currentModel,modelRadius,modelHeight);}
         @Override public void postRender(){try{if(data!=null){data.postRender();modelReleases++;}}finally{data=null;if(camera!=null)camera.postRender();camera=null;}}
     }
 }

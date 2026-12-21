@@ -10,12 +10,18 @@ import java.time.Instant;
 import java.util.*;
 import java.util.function.*;
 import java.util.zip.*;
-import org.json.*;
 
 /** Downloads upstream data only. Never executes its installers or writes to the game directory. */
 public final class Installer {
-    public static final String RELEASES_URL = "https://github.com/xD3I/PZ_Optimization/releases";
-    private static final String API = "https://api.github.com/repos/xD3I/PZ_Optimization/releases?per_page=30&page=";
+    private static final String RELEASES_URL = "https://github.com/xD3I/PZ_Optimization/releases";
+    private static final Set<String> DOWNLOAD_HOSTS = Set.of("github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com");
+    // Update these pins only after validating the exact original archive with the corresponding source profile.
+    private static final Release NATIVE_423 = pinnedRelease(NativeSource.BUILD_423_REVISION, NativeSource.BUILD_423_COMPOSITE_COMMIT,
+        "b42.23.0-20261221-1630-c00dd209", 39_773_359,
+        "dba336bb95beccea2bf67bc03518069c63ea6e6612c41a687bd520277a6a5c93", "2026-12-21T16:30:27Z");
+    private static final Release PORT_423 = pinnedRelease(NativeSource.REVISION, NativeSource.LATEST_COMMIT,
+        "b42.22.2-20261128-1554-52286a9f", 35_604_541,
+        "78127e329d0015213c397ef604e4d87ecc16fca2519da90ebc71b3c493890f00", "2026-11-28T15:54:53Z");
     private static final long MAX_DOWNLOAD = 256L * 1024 * 1024;
     private static final long MAX_EXPANDED = 1024L * 1024 * 1024;
     public record Progress(String phase, long completed, long total, String detail) { }
@@ -23,8 +29,9 @@ public final class Installer {
         public void close() throws IOException { body.close(); }
     }
     interface Transport { Response get(URI uri) throws Exception; }
-    record Release(URI uri, String digest, long size, String tag, String commit, long published) { }
-    record Choices(Release compatible, Release unverified) { }
+    record Release(URI uri, String digest, long size, String tag, String commit, long published) {
+        String page() { return RELEASES_URL + "/tag/" + tag; }
+    }
     public static final class Failure extends IOException {
         public final String reason;
         Failure(String reason, String detail) { super(detail); this.reason = reason; }
@@ -35,16 +42,21 @@ public final class Installer {
         install(target, revision, progress, cancelled, Installer::request);
     }
 
+    static boolean allowedDownloadUri(URI uri) {
+        return "https".equals(uri.getScheme()) && uri.getUserInfo() == null
+            && (uri.getPort() == -1 || uri.getPort() == 443)
+            && uri.getHost() != null && DOWNLOAD_HOSTS.contains(uri.getHost());
+    }
+
     private static Response request(URI uri) throws Exception {
         for (int redirects = 0; redirects < 6; redirects++) {
-            if (!"https".equals(uri.getScheme()) || uri.getUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != 443)
-                    || !Set.of("api.github.com", "github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com").contains(uri.getHost()))
+            if (!allowedDownloadUri(uri))
                 throw new IOException("Unexpected download redirect origin");
             HttpsURLConnection connection = (HttpsURLConnection) uri.toURL().openConnection();
             connection.setConnectTimeout(15000); connection.setReadTimeout(45000);
             connection.setInstanceFollowRedirects(false);
             connection.setRequestProperty("User-Agent", "PZOptPreloader");
-            connection.setRequestProperty("Accept", "api.github.com".equals(uri.getHost()) ? "application/vnd.github+json" : "application/octet-stream");
+            connection.setRequestProperty("Accept", "application/octet-stream");
             try {
                 int status = connection.getResponseCode();
                 if (Set.of(301, 302, 303, 307, 308).contains(status)) {
@@ -87,7 +99,9 @@ public final class Installer {
             try (lock) {
                 if (!replace && !Files.notExists(target, LinkOption.NOFOLLOW_LINKS)) return false;
                 progress.accept(new Progress("checking", 0, 0, revision));
-                Release release = offered != null ? offered : findRelease(revision, transport, cancelled);
+                checkCancelled(cancelled);
+                Release release = offered != null ? offered : latestReviewedRelease(revision);
+                if (release == null) throw new Failure("noRelease", "No reviewed compatible release archive for game revision " + revision);
                 Path staging = RuntimeStorage.managedConfig(parent) ? parent.getParent().resolve("staging") : state;
                 Files.createDirectories(staging);
                 Path work = Files.createTempDirectory(staging, "install-");
@@ -117,10 +131,15 @@ public final class Installer {
         }
     }
 
-    static Release findRelease(String revision, Transport transport, BooleanSupplier cancelled) throws Exception {
-        Release compatible=findChoices(revision,transport,cancelled).compatible();
-        if(compatible!=null)return compatible;
-        throw new Failure("noRelease", "No reviewed compatible release archive found for game revision " + revision);
+    private static Release pinnedRelease(String revision, String commit, String tag, long size, String digest, String published) {
+        URI uri = URI.create(RELEASES_URL + "/download/" + tag + "/pzopt-" + revision + "-classes.zip");
+        return new Release(uri, digest, size, tag, commit, Instant.parse(published).getEpochSecond());
+    }
+
+    static Release latestReviewedRelease(String revision) {
+        if (reviewed(revision, NativeSource.BUILD_423_REVISION, NATIVE_423.commit())) return NATIVE_423;
+        if (reviewed(revision, NativeSource.REVISION, PORT_423.commit())) return PORT_423;
+        return null;
     }
 
     static boolean reviewed(String revision,String sourceRevision,String commit){
@@ -133,97 +152,23 @@ public final class Installer {
             ||NativeSource.REVISION.equals(revision)&&revision.equals(sourceRevision)&&NativeSource.reviewedCommit(commit,sourceRevision);
     }
 
-    private static Release newest(Release previous,Release candidate){
-        return previous==null||candidate.published()>previous.published()?candidate:previous;
-    }
-
-    static Choices findChoices(String revision, Transport transport, BooleanSupplier cancelled) throws Exception {
-        String expected = "pzopt-" + revision + "-classes.zip";
-        String legacy = "pzopt-"+Compatibility.LEGACY+"-classes.zip";
-        Release compatible=null,unverified=null;
-        for (int page = 1; page <= 10; page++) {
-            checkCancelled(cancelled);
-            try (Response response = transport.get(URI.create(API + page))) {
-                requireSuccess(response);
-                byte[] bytes = response.body.readNBytes(8 * 1024 * 1024 + 1);
-                if (bytes.length > 8 * 1024 * 1024) throw new IOException("Release metadata exceeds limit");
-                JSONArray releases = new JSONArray(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
-                for (int index = 0; index < releases.length(); index++) {
-                    JSONObject release = releases.getJSONObject(index);
-                    if (release.optBoolean("draft") || release.optBoolean("prerelease")) continue;
-                    JSONArray assets = release.optJSONArray("assets");
-                    if (assets == null) continue;
-                    for (int assetIndex = 0; assetIndex < assets.length(); assetIndex++) {
-                        JSONObject asset = assets.getJSONObject(assetIndex);
-                        String name=asset.optString("name");
-                        boolean nativeAsset=expected.equals(name);
-                        String releaseTag=release.optString("tag_name","");
-                        boolean knownLegacy=!Build423Compatibility.supportsRevision(revision)&&Compatibility.isCurrent(revision)&&legacy.equals(name)
-                            && releaseTag.matches(".*-(?:d1bbdcf[a-fA-F0-9]{0,33}|154126d0[a-fA-F0-9]{0,32})$");
-                        var commitSuffix=java.util.regex.Pattern.compile("-([a-fA-F0-9]{7,40})$").matcher(releaseTag);
-                        String sourceCommit=commitSuffix.find()?commitSuffix.group(1).toLowerCase(Locale.ROOT):"";
-                        boolean rc1Port=Build423Compatibility.supportsRevision(revision)&&name.equals("pzopt-"+NativeSource.REVISION+"-classes.zip")&&reviewed(revision,NativeSource.REVISION,sourceCommit);
-                        if(!nativeAsset&&!knownLegacy&&!rc1Port)continue;
-                        String sourceRevision=nativeAsset?revision:rc1Port?NativeSource.REVISION:Compatibility.LEGACY;
-                        boolean compatibleAsset=reviewed(revision,sourceRevision,sourceCommit);
-                        try {
-                        URI uri = URI.create(asset.getString("browser_download_url"));
-                        if (!"https".equals(uri.getScheme()) || !"github.com".equals(uri.getHost())
-                                || !uri.getPath().startsWith("/xD3I/PZ_Optimization/releases/download/")
-                                || !uri.getPath().endsWith("/" + name) || uri.getUserInfo() != null)
-                            throw new IOException("Unexpected release download URL");
-                        String digest = asset.optString("digest", "");
-                        if (!digest.matches("sha256:[a-fA-F0-9]{64}")) throw new Failure("checksum", "Release has no SHA-256 digest");
-                        long size = asset.optLong("size", -1);
-                        if (size <= 0 || size > MAX_DOWNLOAD) throw new IOException("Unexpected archive size: " + size);
-                        String tag = release.optString("tag_name", "");
-                        var suffix = java.util.regex.Pattern.compile("-([a-fA-F0-9]{7,40})$").matcher(tag);
-                        String commit = suffix.find() ? suffix.group(1).toLowerCase(Locale.ROOT) : "";
-                        String published = release.optString("published_at", "");
-                        long epoch = published.isBlank() ? 0 : Instant.parse(published).getEpochSecond();
-                        Release selected=new Release(uri,digest.substring(7).toLowerCase(Locale.ROOT),size,tag,commit,epoch);
-                        if(reviewed(revision,sourceRevision,commit))compatible=newest(compatible,selected);
-                        else if(nativeAsset)unverified=newest(unverified,selected);
-                        } catch(IOException|RuntimeException invalid) {
-                            if(compatibleAsset)throw invalid;
-                            System.err.println("[PZOptPreloader] Ignoring unusable unverified release "+releaseTag+": "+invalid.getMessage());
-                        }
-                    }
-                }
-                if (releases.length() < 30) break;
-            }
-        }
-        if(compatible!=null&&unverified!=null&&unverified.published()<=compatible.published())unverified=null;
-        return new Choices(compatible,unverified);
-    }
-
-    static Release checkUpdate(Payload installed) throws Exception {
-        String actual=String.valueOf(Class.forName("zombie.GitVersion").getField("REVISION").get(null));
-        return findRelease(actual, Installer::request, () -> false);
-    }
-
-    static Choices checkChoices() throws Exception {
-        String actual=String.valueOf(Class.forName("zombie.GitVersion").getField("REVISION").get(null));
-        return findChoices(actual,Installer::request,()->false);
-    }
-
     static boolean isNewer(Payload installed, Release release) throws IOException {
         if(Compatibility.LEGACY.equals(installed.build.getProperty("revision"))
             && (release.uri.getPath().endsWith("/pzopt-"+Compatibility.CURRENT+"-classes.zip")
                 ||release.uri.getPath().endsWith("/pzopt-"+HotfixCompatibility.REVISION_2+"-classes.zip")
                 ||release.uri.getPath().endsWith("/pzopt-"+Compatibility.BASE+"-classes.zip")))return true;
+        String commit = installed.build.getProperty("commit", "").toLowerCase(Locale.ROOT);
+        if (commit.isBlank() || release.commit.isBlank()) throw new IOException("Cannot compare the installed commit with release " + release.tag);
+        if (commit.startsWith(release.commit) || release.commit.startsWith(commit)) return false;
         Properties receipt = receipt(installed);
         if (!receipt.isEmpty()) {
             if (release.digest.equals(receipt.getProperty("sha256"))) return false;
             try {
                 long published = Long.parseLong(receipt.getProperty("published", "0"));
                 if (published > 0 && release.published > 0)
-                    return release.published > published || (release.tag.equals(receipt.getProperty("tag")) && release.published == published);
+                    return release.published > published;
             } catch (NumberFormatException error) { throw new IOException("Invalid installed release timestamp", error); }
         }
-        String commit = installed.build.getProperty("commit", "").toLowerCase(Locale.ROOT);
-        if (commit.isBlank() || release.commit.isBlank()) throw new IOException("Cannot compare the installed commit with release " + release.tag);
-        if (commit.startsWith(release.commit) || release.commit.startsWith(commit)) return false;
         long built;
         try { built = Long.parseLong(installed.build.getProperty("built", "0")); }
         catch (NumberFormatException error) { throw new IOException("Invalid installed build timestamp", error); }
@@ -253,8 +198,9 @@ public final class Installer {
     static boolean stageServerUpdate(Path config, String revision, Payload installed, BooleanSupplier cancelled, Transport transport) throws Exception {
         Path pending = config.resolve("PZ_Optimization.pending");
         if (!Files.notExists(pending, LinkOption.NOFOLLOW_LINKS)) return false;
-        Release release = findRelease(revision, transport, cancelled);
-        if ((installed != null && !isNewer(installed, release)) || SourceHistory.ignoredRelease(config, revision, release.digest())) return false;
+        Release release = latestReviewedRelease(revision);
+        if (release == null || (installed != null && !isNewer(installed, release))
+                || SourceHistory.ignoredRelease(config, revision, release.digest())) return false;
         System.out.println("[PZOptPreloader] staging reviewed server release " + release.tag());
         return install(pending, revision, progress -> { }, cancelled, transport, release, false);
     }

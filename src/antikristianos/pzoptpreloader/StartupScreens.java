@@ -32,14 +32,7 @@ public final class StartupScreens {
             HWND target = new HWND(Pointer.createConstant(handle));
             User32 user32 = User32.INSTANCE;
             // GLFW_FOCUSED queries GetActiveWindow on Win32, which can refer to a background input queue.
-            boolean foreground = target.equals(user32.GetForegroundWindow());
-            String result = "already foreground";
-            if (!foreground) {
-                boolean accepted = user32.SetForegroundWindow(target);
-                foreground = target.equals(user32.GetForegroundWindow());
-                result = foreground ? "activated" : accepted ? "requested" : "declined by Windows";
-            }
-            System.out.println("[PZOptPreloader] Startup window activation: " + result);
+            if (!target.equals(user32.GetForegroundWindow())) user32.SetForegroundWindow(target);
         } catch (RuntimeException | LinkageError error) {
             System.err.println("[PZOptPreloader] Startup window activation unavailable: " + error);
         }

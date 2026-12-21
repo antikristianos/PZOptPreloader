@@ -33,6 +33,9 @@ public final class ViewpointFrameCompatibility {
         catch(Throwable error){overlayFailed=true;System.err.println("[PZOptPreloader/Viewpoint] optional overlay frame counter inactive: "+error);}
     }
     public static boolean skipOnce(Object drawer){return REPLAY.get()>0&&drawer!=null&&(drawer.getClass()==types.get(ViewpointFrameRepair.SHADOW)||drawer.getClass()==types.get(ViewpointFrameRepair.UPKEEP)||drawer.getClass()==SplitScreenHdrContext.PlayerPass.class);}
+    public static boolean skipIsoUpkeep(long lastCompleted) {
+        return lastCompleted != 0 && active() && System.nanoTime() - lastCompleted < 1_000_000_000L / 30;
+    }
     public static synchronized void afterJavaMods(){
         if(!ViewpointAnimationCompatibility.selected()){active=false;status="inactive: Viewpoint not selected";return;}
         if(failed)return;if(installed){active=true;status="ready";return;}if(attempted)return;attempted=true;active=false;
@@ -51,8 +54,26 @@ public final class ViewpointFrameCompatibility {
             selected.put(pin.getKey(),Class.forName(pin.getKey().replace('/','.'),false,loader));
         }
         Field field=Class.forName("me.zed_0xff.zombie_buddy.Loader").getDeclaredField("g_instrumentation");field.setAccessible(true);Instrumentation instrumentation=(Instrumentation)field.get(null);if(instrumentation==null||!instrumentation.isRetransformClassesSupported())throw new IOException("Viewpoint frame retransformation unavailable");for(Class<?> target:selected.values())if(!instrumentation.isModifiableClass(target))throw new IOException("Unmodifiable Viewpoint frame class: "+target.getName());
+        addIsoUpkeep(instrumentation, loader, selected);
         Map<String,byte[]> original=capture(instrumentation,selected);Map<String,Map<String,String>> expected=new TreeMap<>();for(var entry:original.entrySet()){ViewpointFrameRepair.verify(entry.getKey(),entry.getValue());expected.put(entry.getKey(),Compatibility.methods(ViewpointFrameRepair.patch(entry.getKey(),entry.getValue())));}
         AtomicReference<Throwable> failure=new AtomicReference<>();ClassFileTransformer transformer=new ClassFileTransformer(){@Override public byte[] transform(ClassLoader cl,String name,Class<?> target,ProtectionDomain domain,byte[] bytes){if(target==null||name==null||selected.get(name)!=target)return null;try{return ViewpointFrameRepair.patch(name,bytes);}catch(Throwable error){active=false;failed=true;status="inactive: "+error;failure.compareAndSet(null,error);return null;}}};
         instrumentation.addTransformer(transformer,true);try{Map<String,byte[]> actual=capture(instrumentation,selected);if(failure.get()!=null)throw new IOException("Viewpoint frame transformation refused",failure.get());for(var entry:actual.entrySet())if(!expected.get(entry.getKey()).equals(Compatibility.methods(entry.getValue())))throw new IOException("Viewpoint effective frame transform differs: "+entry.getKey());types=Map.copyOf(selected);}catch(Throwable error){instrumentation.removeTransformer(transformer);throw error;}
+        if (types.containsKey(ViewpointFrameRepair.ISO_UPKEEP))
+            System.out.println("[PZOptPreloader/Viewpoint] isometric perspective upkeep limited to 30 Hz");
+    }
+
+    private static void addIsoUpkeep(Instrumentation inst, ClassLoader loader, Map<String, Class<?>> selected) {
+        if (!NativeSource.BUILD_423_COMPOSITE_COMMIT.equals(NativeSource.sourceCommit(RuntimeState.payload))) return;
+        String name = ViewpointFrameRepair.ISO_UPKEEP;
+        try (InputStream input = loader.getResourceAsStream(name + ".class")) {
+            if (input == null || !ViewpointFrameRepair.ISO_UPKEEP_HASH.equals(Compatibility.hash(input.readAllBytes()))) return;
+            Class<?> type = Class.forName(name.replace('/', '.'), false, loader);
+            if (!inst.isModifiableClass(type)) return;
+            byte[] live = capture(inst, Map.of(name, type)).get(name);
+            ViewpointFrameRepair.verify(name, live);
+            selected.put(name, type);
+        } catch (Exception | LinkageError error) {
+            System.err.println("[PZOptPreloader/Viewpoint] original isometric upkeep cadence retained: " + error);
+        }
     }
 }

@@ -107,15 +107,39 @@ public final class VisualExclusions {
         } finally { GL20.glDeleteShader(shader); }
     }
     public static void prepareMedia(Payload payload, Path cache) throws IOException {
-        if(NativeSource.retainLighting(payload))return;
-        payload.media.entrySet().removeIf(entry -> excludedMedia(entry.getKey()));
+        boolean lighting=NativeSource.retainLighting(payload);
+        boolean agentConditions=NativeSource.hasAgentConditions(payload);
+        if(lighting&&!agentConditions)return;
+        if(!lighting)payload.media.entrySet().removeIf(entry -> excludedMedia(entry.getKey()));
         String key = "media/lua/client/pzopt/pzopt_optimizations_options.lua";
         Path options = payload.media.get(key);
         if (options == null) return;
         Path target = cache.resolve("filtered-media").resolve(key);
         Files.createDirectories(target.getParent());
         String ownFilter;
-        try (InputStream input = VisualExclusions.class.getResourceAsStream("removed-visuals.lua")) {
+        if(agentConditions){
+            // These methods require the standalone agent's load-time branch rewriting.
+            ownFilter="""
+                for _, page in ipairs(PzoptOptionSections()) do
+                    for _, section in ipairs(page) do
+                        local entries = section.entries or {}
+                        for i = #entries, 1, -1 do
+                            if entries[i].key == "branches" then table.remove(entries, i) end
+                        end
+                    end
+                end
+                for _, group in ipairs(PzoptSettingsLayout and PzoptSettingsLayout.groups or {}) do
+                    for _, category in ipairs(group.cats or {}) do
+                        for _, subcategory in ipairs(category.subs or {}) do
+                            local keys = subcategory.keys or {}
+                            for i = #keys, 1, -1 do
+                                if keys[i] == "branches" then table.remove(keys, i) end
+                            end
+                        end
+                    end
+                end
+                """;
+        }else try (InputStream input = VisualExclusions.class.getResourceAsStream("removed-visuals.lua")) {
             if (input == null) throw new IOException("Own visual-exclusion filter missing");
             ownFilter = new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
         }

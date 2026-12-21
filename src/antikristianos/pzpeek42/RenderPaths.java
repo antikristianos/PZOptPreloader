@@ -20,6 +20,12 @@ public final class RenderPaths {
     private static final String TRANS = "isObjectRenderLayer_Translucent("+OBJECT+")Z";
     private static final String DIRTY = "pzoptReachDirtyTick(I"+LEVELS+")V";
     private static final String CHECK = "checkTreeTranslucency(I"+LEVELS+")Z";
+    static final String SLEEP = "pzoptTreesSleep("+LEVELS+"Z)Z";
+    static final String SLEEP_GUARD = "allowChunkSleep(Z)Z";
+    private static final String LAYER = "("+OBJECT+")Lzombie/iso/fboRenderChunk/ObjectRenderLayer;";
+    private static final String FAST_LAYER = "pzoptRenderLayer"+LAYER;
+    static final String CALCULATE_LAYER = "calculateObjectRenderLayer"+LAYER;
+    static final String FAST_LAYER_GUARD = "allowFastLayer(Z"+OBJECT+")Z";
     private static final String REACH = "pzoptReachOn()Z";
     private static final String COPIES = "pzoptInvalidateTreeCopies("+TREE+"I)V";
     private static final String LINGER = "pzoptTreeLinger("+LEVELS+TREE+"I)V";
@@ -28,7 +34,16 @@ public final class RenderPaths {
     // Exact roles, not just a total call count: moving a predicate into the wrong path must fail.
     private static final Map<String,String> DECISIONS = Map.of(DIRTY,PRIVATE,CHECK,PRIVATE,BAKES,PRIVATE,MINUS,PUBLIC,TRANS,PUBLIC,DRAW,PUBLIC);
 
-    public record Shape(int decisions, int wrappers, int cacheGates, Map<String,Integer> configReads) { }
+    // The branch bodies have no callers when the standalone PZO agent is absent.
+    private static final Map<String,String> NATIVE_DECISIONS = Map.of(
+        SLEEP,PRIVATE,FAST_LAYER,PUBLIC,"pzoptBr24_isObjectRenderLayer_MinusFloor("+OBJECT+")Z",PUBLIC,
+        "pzoptBr24c_isObjectRenderLayer_MinusFloor("+OBJECT+")Z",PUBLIC,"pzoptBr37_renderMinusFloor_NotDoorOrWall("+OBJECT+")V",PUBLIC);
+
+    public record Shape(int decisions, int wrappers, int cacheGates, Map<String,Integer> configReads, boolean chunkSleep, boolean fastLayer) { }
+    static boolean bridgesDecision(String caller,String predicate){
+        String role=caller.equals("pzoptPreloaderStandingPlain("+OBJECT+")V")?DRAW:caller;
+        return predicate.equals(DECISIONS.get(role));
+    }
     private record Call(int opcode,String owner,String method,boolean itf) { }
     private static final class MethodPath {
         final int access;
@@ -132,7 +147,24 @@ public final class RenderPaths {
                     throw mismatch(key+" lost removed-tree membership operation "+operation);
         }
         reads(methods,LINGER,CELL,"pzoptTreeLingerUntil","Ljava/util/IdentityHashMap;",Opcodes.GETFIELD);
+        boolean chunkSleep=methods.containsKey(SLEEP);
+        if(chunkSleep){
+            calls(methods,CHECK,SLEEP);
+            reads(methods,SLEEP,"pzopt/LoopCheck","ON","Z",Opcodes.GETSTATIC);
+            if(instance(methods,SLEEP).calls.stream().noneMatch(call -> call.opcode==Opcodes.INVOKESTATIC
+                    && !call.itf && call.owner.equals("pzopt/LoopCheck") && call.method.equals("count(IZ)V")))
+                throw mismatch("chunk-sleep diagnostic counter changed");
+        }
+        boolean fastLayer=methods.containsKey(FAST_LAYER);
+        if(fastLayer){
+            calls(methods,CALCULATE_LAYER,FAST_LAYER,MINUS,TRANS);
+            calls(methods,FAST_LAYER,REACH,AT_BAKE,EACH);
+            long switches=instance(methods,CALCULATE_LAYER).calls.stream().filter(call -> call.opcode==Opcodes.INVOKESTATIC
+                && !call.itf && call.owner.equals("pzopt/LoopAb") && call.method.equals("on(I)Z")).count();
+            if(switches!=1)throw mismatch("fast render-layer switch changed");
+        }
         int decisions=0,publicOriginal=0;
+        Map<String,Integer> nativeSeen=new HashMap<>();
         Map<String,Integer> seen=new HashMap<>();
         for(var entry:methods.entrySet()) {
             String key=entry.getKey();MethodPath path=entry.getValue();
@@ -142,6 +174,11 @@ public final class RenderPaths {
                 if(!original && !helper)continue;
                 if(key.equals(PUBLIC) && original && call.method.equals(PRIVATE) && !call.itf
                         && (call.opcode==Opcodes.INVOKEVIRTUAL || call.opcode==Opcodes.INVOKESPECIAL)) { publicOriginal++;continue; }
+                if(original && call.method.equals(NATIVE_DECISIONS.get(key)) && !call.itf
+                        && (call.opcode==Opcodes.INVOKEVIRTUAL || call.opcode==Opcodes.INVOKESPECIAL)){
+                    nativeSeen.merge(key,1,Integer::sum);
+                    continue;
+                }
                 String expected=DECISIONS.get(key);
                 boolean right=expected!=null && !call.itf && (bridged
                     ? helper && call.opcode==Opcodes.INVOKESTATIC && call.method.equals(decision(expected))
@@ -153,19 +190,33 @@ public final class RenderPaths {
             long resultCalls=path.calls.stream().filter(call -> call.owner.equals(HELPER) && !call.method.startsWith("decision(")
                 && !(key.equals(NEED) && call.opcode==Opcodes.INVOKESTATIC && !call.itf && call.method.equals("earlyNeeds(L"+CELL+";"+TREE+")I"))
                 && !(key.equals("renderInternal()V") && call.opcode==Opcodes.INVOKESTATIC && !call.itf && call.method.equals("finishFrame()V"))).count();
-            if(bridged && wrapper!=null) {
+            if(fastLayer && key.equals(CALCULATE_LAYER) && bridged){
+                long correct=path.calls.stream().filter(call -> call.owner.equals(HELPER)
+                    && call.opcode==Opcodes.INVOKESTATIC && !call.itf && call.method.equals(FAST_LAYER_GUARD)).count();
+                if(correct!=1 || resultCalls!=1)throw mismatch("unguarded fast render-layer switch");
+            } else if(key.equals(SLEEP) && bridged) {
+                long correct=path.calls.stream().filter(call -> call.owner.equals(HELPER)
+                    && call.opcode==Opcodes.INVOKESTATIC && !call.itf && call.method.equals(SLEEP_GUARD)).count();
+                if(correct!=path.returns || resultCalls!=correct)throw mismatch("unguarded chunk-sleep return");
+            } else if(bridged && wrapper!=null) {
                 String desc=wrapper+"(ZL"+CELL+";"+(key.startsWith("pzopt")?TREE:OBJECT)+")Z";
                 long correct=path.calls.stream().filter(call -> call.owner.equals(HELPER) && call.opcode==Opcodes.INVOKESTATIC && !call.itf && call.method.equals(desc)).count();
                 if(correct!=path.returns || resultCalls!=correct)throw mismatch("unwrapped boolean return in "+key);
             } else if(resultCalls!=0)throw mismatch("unexpected result hook in "+key);
         }
         if(publicOriginal!=1)throw mismatch("public predicate recursion boundary changed");
+        for(String key:NATIVE_DECISIONS.keySet()){
+            if(methods.containsKey(key) && nativeSeen.getOrDefault(key,0)!=1)
+                throw mismatch("expected one native predicate edge in "+key);
+        }
         for(String key:DECISIONS.keySet())if(seen.getOrDefault(key,0)!=1)throw mismatch("expected one decision edge in "+key);
         int gates=configReads.entrySet().stream().filter(entry -> entry.getKey().endsWith(":TREES_IN_CHUNK_TEXTUREZ")).mapToInt(Map.Entry::getValue).sum();
-        return new Shape(decisions,WRAPPERS.size(),gates,Map.copyOf(configReads));
+        return new Shape(decisions,WRAPPERS.size(),gates,Map.copyOf(configReads),chunkSleep,fastLayer);
     }
     public static void verifyPreserved(Shape original,Shape patched) {
-        if(original.decisions!=patched.decisions || original.wrappers!=patched.wrappers || !original.configReads.equals(patched.configReads))
+        if(original.decisions!=patched.decisions || original.wrappers!=patched.wrappers
+                || original.chunkSleep!=patched.chunkSleep || original.fastLayer!=patched.fastLayer
+                || !original.configReads.equals(patched.configReads))
             throw mismatch("transformation changed cache/configuration gates");
     }
 }

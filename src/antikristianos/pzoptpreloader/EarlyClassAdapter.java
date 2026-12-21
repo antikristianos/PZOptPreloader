@@ -9,6 +9,8 @@ import net.bytebuddy.jar.asm.*;
 public final class EarlyClassAdapter {
     private static final String SELF = "antikristianos/pzoptpreloader/EarlyClassAdapter";
     private static final String STORAGE = "antikristianos/pzoptpreloader/LoadedFields";
+    private static final String LUA_CONVERTER = "se/krka/kahlua/converter/KahluaConverterManager";
+    private static final String LUA_ROUTE = LUA_CONVERTER + "$PzoptRoute";
     private static final Handle ACCESS = new Handle(Opcodes.H_INVOKESTATIC, SELF, "access",
         "(Ljava/lang/invoke/MethodHandles$Lookup;Ljava/lang/String;Ljava/lang/invoke/MethodType;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/invoke/CallSite;", false);
     private record Member(int access, String descriptor) { }
@@ -59,6 +61,83 @@ public final class EarlyClassAdapter {
         definitions.clear(); definitions.putAll(output); return adapter;
     }
     public void activate() { active=this; }
+
+    static void retainLoadedLuaConversion(Map<String,byte[]> definitions,Map<String,byte[]> loaded)throws IOException {
+        byte[] stock=loaded.get(LUA_CONVERTER);
+        if(stock==null)return;
+        ClassReader original=new ClassReader(stock);
+        ClassReader optimized=new ClassReader(definitions.get(LUA_CONVERTER));
+        Set<String> stockMethods=Set.of("<init>()V","addLuaConverter(Lse/krka/kahlua/converter/LuaToJavaConverter;)V",
+            "fromLuaToJava(Ljava/lang/Object;Ljava/lang/Class;)Ljava/lang/Object;");
+        Set<String> routeMethods=Set.of("pzoptFromLua","pzoptFromLuaStock","pzoptConvert","pzoptInterfaces");
+        Set<String> replaced=new HashSet<>();
+        ClassWriter writer=new ClassWriter(optimized,0);
+        optimized.accept(new ClassVisitor(Opcodes.ASM9,writer){
+            @Override public void visitNestMember(String name){
+                if(!LUA_ROUTE.equals(name))super.visitNestMember(name);
+            }
+            @Override public void visitInnerClass(String name,String outer,String inner,int access){
+                if(!LUA_ROUTE.equals(name))super.visitInnerClass(name,outer,inner,access);
+            }
+            @Override public FieldVisitor visitField(int access,String name,String desc,String signature,Object value){
+                if(name.equals("pzoptRoutes")||name.equals("pzoptLuaEpoch"))return null;
+                return super.visitField(access,name,desc,signature,value);
+            }
+            @Override public MethodVisitor visitMethod(int access,String name,String desc,String signature,String[] exceptions){
+                if(routeMethods.contains(name))return null;
+                if(!stockMethods.contains(name+desc))return super.visitMethod(access,name,desc,signature,exceptions);
+                MethodVisitor output=super.visitMethod(access,name,desc,signature,exceptions);
+                original.accept(new ClassVisitor(Opcodes.ASM9){
+                    @Override public MethodVisitor visitMethod(int a,String n,String d,String s,String[] e){
+                        if(!name.equals(n)||!desc.equals(d))return null;
+                        replaced.add(n+d);
+                        return output;
+                    }
+                },0);
+                return null;
+            }
+        },0);
+        if(!replaced.equals(stockMethods)||definitions.remove(LUA_ROUTE)==null)
+            throw new IOException("Loaded Lua converter route boundary differs");
+        definitions.put(LUA_CONVERTER,writer.toByteArray());
+    }
+
+    static void omitLoadedCoreAgentDonor(Map<String,byte[]> definitions,Map<String,byte[]> loaded)throws IOException{
+        String core="zombie/core/Core";
+        if(!loaded.containsKey(core))return;
+        String field="pzoptBr335Turn";
+        String matrix="Lorg/joml/Matrix4f;";
+        Set<String> donors=Set.of("pzoptBr335Make()"+matrix,
+            "pzoptBr335_DoPushIsoStuff(FFFFZ)V","pzoptBr335c_DoPushIsoStuff(FFFFZ)V");
+        Set<String> removed=new HashSet<>();
+        ClassReader reader=new ClassReader(definitions.get(core));
+        ClassWriter writer=new ClassWriter(reader,0);
+        reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
+            @Override public FieldVisitor visitField(int access,String name,String desc,String signature,Object value){
+                if(name.equals(field)&&desc.equals(matrix)&&(access&Opcodes.ACC_STATIC)!=0){
+                    removed.add(field+matrix);
+                    return null;
+                }
+                return super.visitField(access,name,desc,signature,value);
+            }
+            @Override public MethodVisitor visitMethod(int access,String name,String desc,String signature,String[] exceptions){
+                if(donors.contains(name+desc)){removed.add(name+desc);return null;}
+                return new MethodVisitor(Opcodes.ASM9,super.visitMethod(access,name,desc,signature,exceptions)){
+                    @Override public void visitFieldInsn(int opcode,String owner,String target,String type){
+                        if(owner.equals(core)&&target.equals(field))throw new IllegalStateException("Active Core code uses agent donor field");
+                        super.visitFieldInsn(opcode,owner,target,type);
+                    }
+                    @Override public void visitMethodInsn(int opcode,String owner,String target,String type,boolean itf){
+                        if(owner.equals(core)&&donors.contains(target+type))throw new IllegalStateException("Active Core code calls agent donor");
+                        super.visitMethodInsn(opcode,owner,target,type,itf);
+                    }
+                };
+            }
+        },0);
+        if(removed.size()!=donors.size()+1)throw new IOException("Loaded Core donor boundary differs");
+        definitions.put(core,writer.toByteArray());
+    }
+
     private static String descriptor(Schema schema, Member method) {
         return (method.access & Opcodes.ACC_STATIC)!=0 ? method.descriptor : "(L"+schema.name+";"+method.descriptor.substring(1);
     }

@@ -14,6 +14,7 @@ import zombie.gameStates.ChooseGameInfo;
 public final class ViewpointLuaCompatibility {
     private static final String BUILD_SCRIPT="Viewpoint_Build.lua";
     private static final String BUILD_SCRIPT_HASH="56165240c5ba69f1fb72f2da524bd4d2cd51cd1ead51a94f69e6e84972f08951";
+    private static final String UPDATED_BUILD_SCRIPT_HASH="0001cbb01d48f550d5e8b115732b0f1435a4905f7001912bd623891647b590c6";
     private static final String OLD_EVENT="Events.OnDoTileBuilding2";
     private static final String KEYBOARD_EVENT="Events.OnDoTileBuilding_Keyboard";
     private static final String BUILD_START="    turnByKeyOnly(\"ISMoveableCursor\")";
@@ -45,14 +46,23 @@ public final class ViewpointLuaCompatibility {
         """;
     private static final String BUILD_DRIVER="viewpoint/building/BuildDriver";
     private static final String BUILD_DRIVER_HASH="d359678826f7d69d127fd47329a6158870f5e6a2dee00ddbaa0345dd6d59b4b5";
+    private static final String NATIVE_BUILD_DRIVER_HASH="94c5f89fa96b5d395a44404d5fa54ce1dddbc3cf4e8b2287892045190b2abb33";
     private static final String BUILD_RUN="(Lzombie/iso/IsoCell;Lse/krka/kahlua/vm/KahluaTable;IIIILviewpoint/building/BuildAim$Target;)V";
     private static boolean driverInstalled;
     private static volatile boolean driverRefused;
     private ViewpointLuaCompatibility(){ }
 
+    static boolean nativeKeyboardDriver()throws IOException {
+        return ViewpointVerifiedBridge.resourceMatches(BUILD_DRIVER,NATIVE_BUILD_DRIVER_HASH);
+    }
+
     static synchronized void afterJavaMods(){
-        if(driverInstalled||driverRefused||!LifeStagesTextureCompatibility.supported())return;
+        if(driverInstalled||driverRefused||!LifeStagesTextureCompatibility.supported()||!ViewpointAnimationCompatibility.selected())return;
         try{
+            if(nativeKeyboardDriver()){
+                driverInstalled=true;
+                return;
+            }
             driverInstalled=ViewpointVerifiedBridge.install(Map.of(BUILD_DRIVER,BUILD_DRIVER_HASH),Set.of(BUILD_DRIVER),
                 ViewpointLuaCompatibility::patchBuildDriver,()->driverRefused=true);
             if(driverInstalled)System.out.println("[PZOptPreloader/Viewpoint] perspective build driver uses the native keyboard build event");
@@ -98,8 +108,11 @@ public final class ViewpointLuaCompatibility {
         StringWriter text=new StringWriter();
         input.transferTo(text);
         String source=text.toString();
-        if(!BUILD_SCRIPT_HASH.equals(Compatibility.hash(source.getBytes(StandardCharsets.UTF_8)))
-            ||source.split(java.util.regex.Pattern.quote(OLD_EVENT),-1).length!=4){
+        String hash=Compatibility.hash(source.getBytes(StandardCharsets.UTF_8));
+        boolean legacy=BUILD_SCRIPT_HASH.equals(hash);
+        boolean nativeEvent=UPDATED_BUILD_SCRIPT_HASH.equals(hash);
+        if((!legacy||source.split(java.util.regex.Pattern.quote(OLD_EVENT),-1).length!=4)
+                &&(!nativeEvent||!source.contains(KEYBOARD_EVENT+" or "+OLD_EVENT))){
             System.err.println("[PZOptPreloader/Viewpoint] unreviewed Lua input: "+BUILD_SCRIPT);
             return new StringReader(source);
         }
@@ -113,6 +126,6 @@ public final class ViewpointLuaCompatibility {
         source=source.replace(drive,ROTATE_MOVEABLE+drive)
             .replace(BUILD_START,BUILD_START+"\n    turnMoveablesByKey()");
         System.out.println("[PZOptPreloader/Viewpoint] 42.23 Lua compatibility for "+BUILD_SCRIPT);
-        return new StringReader(source.replace(OLD_EVENT,KEYBOARD_EVENT));
+        return new StringReader(legacy?source.replace(OLD_EVENT,KEYBOARD_EVENT):source);
     }
 }

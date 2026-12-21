@@ -58,8 +58,8 @@ public final class PuddleMatrixRepair {
     }
     private static byte[] cache(byte[] bytes)throws IOException{
         ClassReader reader=new ClassReader(bytes);var methods=Compatibility.methods(bytes);
-        if(!CACHE.equals(reader.getClassName())||!"28dbdc4bbe61cafde7d7ae1befcefe5c076f9b942e1a5633b64865106bbf34fc".equals(methods.get("build"+BUILD))
-            ||!"03b279b23a45cc58b493e4408d74fdb03544c17419900bfa538935a54eaf6a7a".equals(methods.get("renderVbo"+RENDER)))
+        if(!CACHE.equals(reader.getClassName())||!RepairProfiles.matches("28dbdc4bbe61cafde7d7ae1befcefe5c076f9b942e1a5633b64865106bbf34fc",methods.get("build"+BUILD))
+            ||!RepairProfiles.matches("03b279b23a45cc58b493e4408d74fdb03544c17419900bfa538935a54eaf6a7a",methods.get("renderVbo"+RENDER)))
             throw new IOException("Unsupported native puddle cache position boundary");
         int[] hits=new int[3];ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){

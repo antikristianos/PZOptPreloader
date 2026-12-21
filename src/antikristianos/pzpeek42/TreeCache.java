@@ -154,6 +154,13 @@ public final class TreeCache {
     }
     private static boolean validPlayer(){int player=IsoCamera.frameState.playerIndex;return player>=0 && player<states.length;}
     private static boolean individual(State state,IsoTree tree){return state.enabled && (state.decision || tree.fadeAlpha<1 || state.crown);}
+    public static boolean allowFastLayer(boolean original,IsoObject object){
+        return original && (!(object instanceof IsoTree) || !enabled(false));
+    }
+    public static boolean allowChunkSleep(boolean original){
+        // Native chunk distance and stencil checks cannot see the active Peek cutaway.
+        return original && !enabled(false);
+    }
     public static boolean decision(FBORenderCell cell,IsoObject object,boolean aiming){return decision(cell,object);}
     public static boolean decision(FBORenderCell cell,IsoObject object){
         if(!(object instanceof IsoTree tree) || !Main.active || !validPlayer())return cell.isTranslucentTree(object);

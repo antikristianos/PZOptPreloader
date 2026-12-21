@@ -8,6 +8,9 @@ import net.bytebuddy.jar.asm.*;
 /** Exact original Viewpoint replay gate and two verified once-only drawer boundaries. */
 public final class ViewpointFrameRepair {
     public static final String BETWEEN="viewpoint/FrameBetween", UPKEEP="viewpoint/IsoUpkeep$Job", SHADOW="pzopt/ShadowAtlas$Flush", DARKNESS="pzopt/Darkness$FrameState";
+    static final String ISO_UPKEEP = "viewpoint/IsoUpkeep";
+    static final String ISO_UPKEEP_HASH = "63b0733087cc0f42eadae7979c9df2945b525035dd2c3188bb9facda5ba88393";
+    private static final String UPKEEP_FRAME = "(Lzombie/iso/IsoCell;Lzombie/characters/IsoGameCharacter;J)V";
     private static final String HELPER="antikristianos/pzoptpreloader/ViewpointFrameCompatibility";
     public static final Map<String,String> RESOURCES=Map.of(BETWEEN,"2dad57fbe53abd052a3f9450a1c35ec06150c832c336cb6de4048360d51f31f5",UPKEEP,"5af37a689abec39246ef7431cbb701bce709338a3f9f59b3c4a42a4208227936",SHADOW,"6c4a307c29274d30ec5f4db6f221bcb7efe8c647e32cb005d933b36483ebd4a2",DARKNESS,"65e6595b9371830c64ac7c3e77dae3e8f665c1a8c2f08a407214edc7499c78fc");
     public static final Map<String,Map<String,String>> METHODS=Map.of(BETWEEN,Map.of("check(Lzombie/core/sprite/SpriteRenderState;)Z","1b788e44e41a7bbbc54411e600f9c079c01caae18261c34ae4f614880947c5d4","play(Lzombie/core/sprite/SpriteRenderState;)V","4a93116f42f7707ec1ead7b28bac2e37af1dc009384d7dfe20551c0c019ff065"),UPKEEP,Map.of("render()V","266fd00fd78fe1e776aa6abe4cbe2801c91fdc8363ad8865500221d130d4218d"),SHADOW,Map.of("render()V","b441afdaf59c3b1940dbe7faf0f543b00f5efdf8eb49d09bb979b365994e7b3a"),DARKNESS,Map.of("render()V","b34bf6b1a28440b1c8d667922a3b6ca299b152d270662d68f5ea00bc14c64085"));
@@ -24,10 +27,18 @@ public final class ViewpointFrameRepair {
     }
     private ViewpointFrameRepair(){ }
     public static void verify(String name,byte[] bytes)throws IOException{
+        if (name.equals(ISO_UPKEEP)) {
+            if (!name.equals(new ClassReader(bytes).getClassName()) ||
+                !"29538f52ad084a8ffe1e15efdb9f619cd385f13c65b63150f069d40ead1ef345"
+                    .equals(Compatibility.methods(bytes).get("frame" + UPKEEP_FRAME)))
+                throw new IOException("Unreviewed Viewpoint isometric upkeep");
+            return;
+        }
         if(!METHODS.containsKey(name)||!name.equals(new ClassReader(bytes).getClassName()))throw new IOException("Unreviewed Viewpoint frame class: "+name);
         var actual=Compatibility.methods(bytes);for(var pin:METHODS.get(name).entrySet())if(!pin.getValue().equals(actual.get(pin.getKey())))throw new IOException("Unsupported Viewpoint frame method: "+name+'.'+pin.getKey());
     }
     public static byte[] patch(String name,byte[] bytes)throws IOException{
+        if (name.equals(ISO_UPKEEP)) return patchIsoUpkeep(bytes);
         if(!METHODS.containsKey(name))return bytes;verify(name,bytes);if(name.equals(DARKNESS))return bytes;
         ClassReader reader=new ClassReader(bytes);ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_FRAMES|ClassWriter.COMPUTE_MAXS){@Override protected ClassLoader getClassLoader(){return ViewpointFrameRepair.class.getClassLoader();}};int[] sites={0,0,0,0};
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
@@ -56,6 +67,41 @@ public final class ViewpointFrameRepair {
             }
         },ClassReader.EXPAND_FRAMES);
         if(name.equals(BETWEEN)?sites[0]!=1||sites[1]!=1||sites[2]!=0||sites[3]!=1:sites[0]!=0||sites[1]!=0||sites[2]!=1||sites[3]!=0)throw new IOException("Viewpoint replay instruction inventory changed: "+name);
+        return writer.toByteArray();
+    }
+
+    private static byte[] patchIsoUpkeep(byte[] bytes) throws IOException {
+        verify(ISO_UPKEEP, bytes);
+        ClassReader reader = new ClassReader(bytes);
+        ClassWriter writer = new ClassWriter(reader, ClassWriter.COMPUTE_FRAMES) {
+            @Override
+            protected ClassLoader getClassLoader() { return ViewpointFrameRepair.class.getClassLoader(); }
+        };
+        int[] sites = {0};
+        reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
+            @Override
+            public MethodVisitor visitMethod(int access, String name, String desc, String signature, String[] exceptions) {
+                MethodVisitor out = super.visitMethod(access, name, desc, signature, exceptions);
+                if (!name.equals("frame") || !desc.equals(UPKEEP_FRAME)) return out;
+                return new MethodVisitor(Opcodes.ASM9, out) {
+                    @Override
+                    public void visitMethodInsn(int opcode, String owner, String method, String type, boolean itf) {
+                        if (opcode == Opcodes.INVOKESTATIC && owner.equals("viewpoint/platform/Threads")
+                            && method.equals("game") && type.equals("()V")) {
+                            sites[0]++;
+                            Label run = new Label();
+                            super.visitFieldInsn(Opcodes.GETSTATIC, ISO_UPKEEP, "keptAt", "J");
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, HELPER, "skipIsoUpkeep", "(J)Z", false);
+                            super.visitJumpInsn(Opcodes.IFEQ, run);
+                            super.visitInsn(Opcodes.RETURN);
+                            super.visitLabel(run);
+                        }
+                        super.visitMethodInsn(opcode, owner, method, type, itf);
+                    }
+                };
+            }
+        }, ClassReader.SKIP_FRAMES);
+        if (sites[0] != 1) throw new IOException("Viewpoint isometric upkeep instruction inventory changed");
         return writer.toByteArray();
     }
 }

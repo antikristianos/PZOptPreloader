@@ -40,15 +40,9 @@ JNIEXPORT jint JNICALL Agent_OnLoad(JavaVM* vm, char* options, void* reserved) {
     jvmtiEnv* jvmti = NULL;
     (void)reserved;
     if (options != NULL && lstrcmpA(options, "recording-foreground") == 0) {
-        static const char granted[] = "[PZOptPreloader] AOT recording foreground permission granted\n";
-        static const char unavailable[] = "[PZOptPreloader] AOT recording foreground permission unavailable\n";
         // Request the foreground entitlement before HotSpot processes the training classpath.
         // Windows withdraws the grant when subsequent input is directed to a different process.
-        if (AllowSetForegroundWindow(GetCurrentProcessId())) {
-            report(granted, sizeof(granted) - 1);
-        } else {
-            report(unavailable, sizeof(unavailable) - 1);
-        }
+        AllowSetForegroundWindow(GetCurrentProcessId());
     }
     if ((*vm)->GetEnv(vm, (void**)&jvmti, JVMTI_VERSION_1_2) != JNI_OK) return JNI_ERR;
     callbacks.VMStart = vmStart;

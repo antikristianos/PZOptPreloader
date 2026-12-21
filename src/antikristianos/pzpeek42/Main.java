@@ -99,18 +99,27 @@ public final class Main {
         reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
             @Override public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] exceptions) {
                 String wrapper = wrappers.get(name+desc);
+                String caller=name+desc;
+                boolean chunkSleep=RenderPaths.SLEEP.equals(caller);
                 if (wrapper != null) count[1]++;
                 return new MethodVisitor(Opcodes.ASM9, super.visitMethod(access,name,desc,sig,exceptions)) {
                     @Override public void visitMethodInsn(int opcode,String owner,String method,String descriptor,boolean itf) {
-                        // Leave the public method's original predicate intact: PeekAView wraps that method.
-                        if (owner.equals(CELL) && method.equals("pzoptIsTranslucentTree") && descriptor.equals("("+object+"Z)Z") && !name.equals("isTranslucentTree")) {
-                            super.visitMethodInsn(Opcodes.INVOKESTATIC,helper,"decision","("+cell+object+"Z)Z",false);count[0]++;
-                        } else if (owner.equals(CELL) && method.equals("isTranslucentTree") && descriptor.equals("("+object+")Z")) {
-                            super.visitMethodInsn(Opcodes.INVOKESTATIC,helper,"decision","("+cell+object+")Z",false);count[0]++;
-                        } else super.visitMethodInsn(opcode,owner,method,descriptor,itf);
+                        if(owner.equals(CELL) && RenderPaths.bridgesDecision(caller,method+descriptor)){
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC,helper,"decision","("+cell+descriptor.substring(1),false);
+                            count[0]++;
+                        }else{
+                            super.visitMethodInsn(opcode,owner,method,descriptor,itf);
+                            if(caller.equals(RenderPaths.CALCULATE_LAYER) && owner.equals("pzopt/LoopAb")
+                                    && method.equals("on") && descriptor.equals("(I)Z")){
+                                super.visitVarInsn(Opcodes.ALOAD,1);
+                                super.visitMethodInsn(Opcodes.INVOKESTATIC,helper,"allowFastLayer","(Z"+object+")Z",false);
+                            }
+                        }
                     }
                     @Override public void visitInsn(int opcode) {
-                        if (opcode==Opcodes.IRETURN && wrapper!=null) {
+                        if(opcode==Opcodes.IRETURN && chunkSleep){
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC,helper,"allowChunkSleep","(Z)Z",false);
+                        }else if (opcode==Opcodes.IRETURN && wrapper!=null) {
                             super.visitVarInsn(Opcodes.ALOAD,0);super.visitVarInsn(Opcodes.ALOAD,1);
                             String argument = name.startsWith("pzopt") ? tree : object;
                             super.visitMethodInsn(Opcodes.INVOKESTATIC,helper,wrapper,"(Z"+cell+argument+")Z",false);

@@ -11,6 +11,9 @@ import net.bytebuddy.jar.asm.ClassReader;
 public final class SignedPackageHelpers {
     private SignedPackageHelpers(){ }
     public static int define(Payload payload,boolean server,Instrumentation instrumentation,JarFile cache)throws Exception{
+        return define(payload,server,instrumentation,cache,"");
+    }
+    static int define(Payload payload,boolean server,Instrumentation instrumentation,JarFile cache,String prefix)throws Exception{
         var gamePath=Compatibility.gameJar();
         Map<String,Class<?>> anchors=new TreeMap<>();Set<String> loaded=new HashSet<>();
         for(Class<?> type:instrumentation.getAllLoadedClasses()){
@@ -24,7 +27,7 @@ public final class SignedPackageHelpers {
         Map<String,byte[]> missing=new TreeMap<>();Map<String,String> nativeAnchors=new TreeMap<>();
         try(JarFile game=new JarFile(gamePath.toFile())){
             for(String name:payload.classNames()){
-                if(!payload.selected(name,server)||game.getJarEntry(name+".class")!=null||loaded.contains(name))continue;
+                if(!name.startsWith(prefix)||!payload.selected(name,server)||game.getJarEntry(name+".class")!=null||loaded.contains(name))continue;
                 String anchor=name;int split;
                 while((split=anchor.lastIndexOf('$'))>=0){anchor=anchor.substring(0,split);if(game.getJarEntry(anchor+".class")!=null)break;}
                 String pkg=name.substring(0,name.lastIndexOf('/')).replace('/','.');

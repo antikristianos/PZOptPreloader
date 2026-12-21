@@ -22,6 +22,7 @@ public final class IssueSafetyRepair {
         var actual=Compatibility.methods(bytes);
         for(var pin:pins.entrySet())if(!pin.getValue().equals(actual.get(pin.getKey()))&&!NativeSource.rc1RepairPin(pin.getValue(),actual.get(pin.getKey())))
             throw new IOException("Unsupported issue safety boundary: "+name+"."+pin.getKey());
+        if(name.equals(LUA)&&NativeSource.build423ConditionsRepair())return bytes;
         ClassReader reader=new ClassReader(bytes);
         if(!name.equals(reader.getClassName()))throw new IOException("Issue safety class identity: "+name);
         ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
@@ -34,8 +35,10 @@ public final class IssueSafetyRepair {
                     @Override public void visitCode(){
                         super.visitCode();
                         if(name.equals(MAP)&&method.equals("Dispose")){
-                            super.visitInsn(Opcodes.ACONST_NULL);
-                            super.visitFieldInsn(Opcodes.PUTSTATIC,MAP,"pzoptStaged","Lzombie/iso/IsoChunk;");
+                            if(!NativeSource.build423ConditionsRepair()){
+                                super.visitInsn(Opcodes.ACONST_NULL);
+                                super.visitFieldInsn(Opcodes.PUTSTATIC,MAP,"pzoptStaged","Lzombie/iso/IsoChunk;");
+                            }
                             super.visitMethodInsn(Opcodes.INVOKESTATIC,LIFE,"reset","()V",false);
                         }else if(name.equals(PRODUCER)){
                             Label active=new Label();
