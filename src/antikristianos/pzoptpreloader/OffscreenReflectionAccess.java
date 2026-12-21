@@ -12,7 +12,7 @@ import zombie.core.skinnedmodel.model.ModelSlotRenderData;
 final class OffscreenReflectionAccess {
     static final class Holder { static final OffscreenReflectionAccess INSTANCE=new OffscreenReflectionAccess(); }
     static OffscreenReflectionAccess get(){return Holder.INSTANCE;}
-    final MethodHandle active,ppr,program,mapping,reach,near,performCharacter,performVehicle;
+    final MethodHandle active,ppr,program,mapping,reach,near,performCharacter,performVehicle,optimizedMatrixDepth;
     final Field renderFrame,gameFrame,view,epoch,stamp,originX,originY,hash,tile,map,nearWater,on;
     final Field reachPct,distortPct,walkPending,pending,drawFailed,rendered,mapSize,matrixEntries;
     final Map<String,Field> chunkBounds=new HashMap<>();
@@ -23,7 +23,13 @@ final class OffscreenReflectionAccess {
         reach=method(ssr,"reachRows",v,float[].class).asType(MethodType.methodType(float.class,Object.class,float[].class));
         near=method(ssr,"nearCode",frame,IsoMovingObject.class,float.class,boolean.class,float.class,float.class).asType(MethodType.methodType(int.class,Object.class,IsoMovingObject.class,float.class,boolean.class,float.class,float.class));
         hash=field(ssr,"hashTex");tile=field(ssr,"tileTex");map=field(ssr,"mapTex");
-        matrixEntries=field(zombie.core.opengl.MatrixStack.class,"matrices");mapSize=field(ssr,"MAP_SIZE");rendered=field(ModelSlotRenderData.class,"rendered");
+        Class<?> matrixStack=zombie.core.opengl.MatrixStack.class;
+        matrixEntries=field(matrixStack,"matrices");
+        if(NativeSource.hasAgentConditions(RuntimeState.payload)){
+            Field pile=field(matrixStack,"pzoptMatrices");
+            optimizedMatrixDepth=MethodHandles.filterReturnValue(MethodHandles.lookup().unreflectGetter(pile),method(pile.getType(),"size"));
+        }else optimizedMatrixDepth=null;
+        mapSize=field(ssr,"MAP_SIZE");rendered=field(ModelSlotRenderData.class,"rendered");
         Class<?> cfg=Class.forName("pzopt.Config",false,loader);reachPct=field(cfg,"SSR_REACH_PCT");distortPct=field(cfg,"SSR_DISTORT_PCT");
         Class<?> draw=Class.forName("pzopt.CharDraw",false,loader);walkPending=field(draw,"walkPending");pending=field(draw,"pending");drawFailed=field(draw,"failed");
         performCharacter=method(ModelSlotRenderData.class,"performRenderCharacter").asType(MethodType.methodType(void.class,ModelSlotRenderData.class));
@@ -55,7 +61,14 @@ final class OffscreenReflectionAccess {
         while(walk.get()!=0||draw.get()!=0){if(System.nanoTime()>=until)return false;LockSupport.parkNanos(20_000L);}
         return !drawFailed.getBoolean(null);
     }catch(IllegalAccessException e){throw failure(e);}}
-    int matrixDepth(zombie.core.opengl.MatrixStack stack){try{return ((Deque<?>)matrixEntries.get(stack)).size();}catch(IllegalAccessException e){throw failure(e);}}
+    int matrixDepth(zombie.core.opengl.MatrixStack stack){
+        try {
+            Deque<?> entries=(Deque<?>)matrixEntries.get(stack);
+            if(entries!=null)return entries.size();
+            if(optimizedMatrixDepth!=null)return (int)optimizedMatrixDepth.invokeExact(stack);
+            throw new IllegalStateException("Native matrix stack storage is unavailable");
+        }catch(Throwable error){throw failure(error);}
+    }
     void restoreMatrix(zombie.core.opengl.MatrixStack stack,int depth){while(matrixDepth(stack)>depth)stack.pop();}
     void resetSource(ModelSlotRenderData data){try{rendered.setBoolean(data,false);}catch(IllegalAccessException e){throw failure(e);}}
     void renderModel(ModelSlotRenderData data)throws Throwable{if(data.character!=null)performCharacter.invokeExact(data);else performVehicle.invokeExact(data);}

@@ -14,6 +14,8 @@ public final class NativeSource {
     public static final String BUILD_423_COMMIT="25212dd7", BUILD_423_UPDATE_COMMIT="a2c716a1", BUILD_423_REVISION="bda9fe80f6";
     public static final String BUILD_423_LIGHTING_COMMIT="05e195ed";
     public static final String BUILD_423_WINDOWS_COMMIT="60782574", BUILD_423_OCCUPANTS_COMMIT="b0c5f043";
+    public static final String BUILD_423_CONDITIONS_COMMIT="e0bbea19";
+    public static final String BUILD_423_COMPOSITE_COMMIT="c00dd209";
     private static final ThreadLocal<Boolean> REPAIR=ThreadLocal.withInitial(()->false);
     private record Context(Payload payload){ }
     private static final ThreadLocal<ArrayDeque<Context>> CONTEXT=ThreadLocal.withInitial(ArrayDeque::new);
@@ -24,12 +26,17 @@ public final class NativeSource {
         if(commit.startsWith(COMMIT))return COMMIT;
         if(commit.startsWith(NEXT_COMMIT))return NEXT_COMMIT;
         if(commit.startsWith(LATEST_COMMIT))return LATEST_COMMIT;
-        if(commit.matches("25212dd7[a-fA-F0-9]{0,32}"))return BUILD_423_COMMIT;
-        if(commit.matches("a2c716a1[a-fA-F0-9]{0,32}"))return BUILD_423_UPDATE_COMMIT;
-        if(commit.matches("05e195ed[a-fA-F0-9]{0,32}"))return BUILD_423_LIGHTING_COMMIT;
-        if(commit.matches("60782574[a-fA-F0-9]{0,32}"))return BUILD_423_WINDOWS_COMMIT;
-        if(commit.matches("b0c5f043[a-fA-F0-9]{0,32}"))return BUILD_423_OCCUPANTS_COMMIT;
-        return null;
+        if (commit.equals(BUILD_423_CONDITIONS_COMMIT + "-dirty")) return BUILD_423_CONDITIONS_COMMIT;
+        // Reflections consult this identity inside draw calls. Check the same ASCII suffix without compiling patterns.
+        int length = commit.length();
+        if (length < 8 || length > 40) return null;
+        String key = length == 8 ? commit : commit.substring(0, 8);
+        if (!is423Profile(key)) return null;
+        for (int i = 8; i < length; i++) {
+            char c = commit.charAt(i);
+            if (!(c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F')) return null;
+        }
+        return key;
     }
     static boolean reviewedCommit(String commit){return profileKey(commit)!=null;}
     static boolean reviewed423Commit(String commit){
@@ -38,7 +45,7 @@ public final class NativeSource {
     }
     private static boolean is423Profile(String key){
         return BUILD_423_COMMIT.equals(key)||BUILD_423_UPDATE_COMMIT.equals(key)||BUILD_423_LIGHTING_COMMIT.equals(key)
-            ||BUILD_423_WINDOWS_COMMIT.equals(key)||BUILD_423_OCCUPANTS_COMMIT.equals(key);
+            ||BUILD_423_WINDOWS_COMMIT.equals(key)||BUILD_423_OCCUPANTS_COMMIT.equals(key)||BUILD_423_CONDITIONS_COMMIT.equals(key)||BUILD_423_COMPOSITE_COMMIT.equals(key);
     }
     static boolean reviewedCommit(String commit,String revision){
         String key=profileKey(commit);
@@ -106,6 +113,14 @@ public final class NativeSource {
     static boolean build423NativeRepair(){
         Context context=CONTEXT.get().peek();
         return context!=null&&builtFor423(context.payload());
+    }
+    public static boolean hasAgentConditions(Payload payload) {
+        String commit=sourceCommit(payload);
+        return BUILD_423_CONDITIONS_COMMIT.equals(commit)||BUILD_423_COMPOSITE_COMMIT.equals(commit);
+    }
+    static boolean build423ConditionsRepair(){
+        Context context=CONTEXT.get().peek();
+        return context!=null&&hasAgentConditions(context.payload());
     }
     static boolean rc1Repair(){Context context=CONTEXT.get().peek();return REPAIR.get()&&context!=null&&Build423Compatibility.supports(context.payload(),Compatibility.runtimeRevision());}
     static boolean rc1RepairPin(String expected,String actual){return rc1Repair()&&repairPin(expected,actual);}

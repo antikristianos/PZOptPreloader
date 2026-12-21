@@ -11,6 +11,7 @@ public final class ViewpointPresentationRepair {
     private static final String NATIVE_LUA="b9a9bb1faacc2e880b05baa1cff431cd54026805327747bb62fa8fce71997a84";
     private static final String BUILD_DIFFS="viewpoint/platform/BuildDiffs";
     private static final String NATIVE_BUILD_DIFFS="00e1ada691064c05a2442b7ce38f74133a81d704785092d99a9343a97ed994b1";
+    private static final String UPDATED_NATIVE_BUILD_DIFFS="c5fbc064537d12accdd30711c29de0ecbe28e4ff1252b302529ab06074369c43";
     public static final Set<String> TARGETS=Set.of(MAIN,TICK,LUA,FRAME,SOUND);
     public static final Map<String,String> RESOURCES=Map.ofEntries(
         Map.entry(MAIN,"8a2387d962da8b63087a186aea16bb453b3782c2ee56d5a0b95cfebab851b0cc"),
@@ -27,7 +28,8 @@ public final class ViewpointPresentationRepair {
         if(!ViewpointVerifiedBridge.resourceMatches(LUA,NATIVE_LUA))return RESOURCES;
         var resources=new HashMap<>(RESOURCES);
         resources.put(LUA,NATIVE_LUA);
-        resources.put(BUILD_DIFFS,NATIVE_BUILD_DIFFS);
+        resources.put(BUILD_DIFFS,ViewpointVerifiedBridge.resourceMatches(BUILD_DIFFS,UPDATED_NATIVE_BUILD_DIFFS)
+            ?UPDATED_NATIVE_BUILD_DIFFS:NATIVE_BUILD_DIFFS);
         return resources;
     }
     public static byte[] patch(String name,byte[] bytes)throws IOException {
@@ -37,7 +39,7 @@ public final class ViewpointPresentationRepair {
             if(in==null)throw new IOException("Missing original presentation resource");
             byte[] original=in.readAllBytes();String hash=Compatibility.hash(original);
             oldOrigin=RESOURCES.get(name).equals(hash);
-            if((!oldOrigin&&(!name.equals(LUA)||!NATIVE_LUA.equals(hash)||!ViewpointVerifiedBridge.resourceMatches(BUILD_DIFFS,NATIVE_BUILD_DIFFS)))
+            if((!oldOrigin&&(!name.equals(LUA)||!NATIVE_LUA.equals(hash)||!ViewpointVerifiedBridge.resourceMatches(BUILD_DIFFS,resources().get(BUILD_DIFFS))))
                 ||!Compatibility.methods(original).equals(Compatibility.methods(bytes)))throw new IOException("Changed presentation methods: "+name);
         }
         boolean origin=oldOrigin&&name.equals(LUA)&&Build423Compatibility.supports(RuntimeState.payload,Compatibility.runtimeRevision());

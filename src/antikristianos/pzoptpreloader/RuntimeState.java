@@ -88,8 +88,15 @@ public final class RuntimeState {
         System.out.println("[PZOptPreloader] helper JAR: " + helperJar.getName());
         instrumentation.addTransformer(new Transformer(), false);
         if(signedPzfb!=null)PzfbSignedPackages.define(signedPzfb);
-        if(!server)ManualAdpCompatibility.defineSignedPhysics(candidate,instrumentation);
-        int signedHelpers=SignedPackageHelpers.define(candidate,server,instrumentation,helperJar);
+        int signedHelpers=0;
+        if(!server){
+            // ADP inventory verification can resolve PZO's nested pool before the other native helpers.
+            if(candidate.manualAdpPhysics() && NativeSource.hasAgentConditions(candidate)){
+                signedHelpers=SignedPackageHelpers.define(candidate,false,instrumentation,helperJar,"zombie/popman/ObjectPool$");
+            }
+            ManualAdpCompatibility.defineSignedPhysics(candidate,instrumentation);
+        }
+        signedHelpers+=SignedPackageHelpers.define(candidate,server,instrumentation,helperJar);
         if(signedHelpers>0)System.out.println("[PZOptPreloader] "+signedHelpers+" installed helpers defined in their native package protection domains");
         // Define every member of the chosen families before other transformers resolve their types.
         // JVM instrumentation suppresses recursive transformation during a transformer callback.

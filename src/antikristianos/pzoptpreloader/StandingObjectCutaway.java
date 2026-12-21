@@ -60,7 +60,8 @@ public final class StandingObjectCutaway {
                 }
             };}
         },0);
-        if(hits[0]!=1||hits[1]!=3||hits[2]!=11||hits[3]!=9||hits[4]!=1)throw new IOException("Standing-object call shape: "+Arrays.toString(hits));return writer.toByteArray();
+        int layerReturns=NativeSource.build423ConditionsRepair()?11:9;
+        if(hits[0]!=1||hits[1]!=3||hits[2]!=11||hits[3]!=layerReturns||hits[4]!=1)throw new IOException("Standing-object call shape: "+Arrays.toString(hits));return writer.toByteArray();
     }
     /** Applied after the existing physical-source adapter has verified its original boundary. */
     public static byte[] depthScope(String name,byte[] bytes)throws IOException{

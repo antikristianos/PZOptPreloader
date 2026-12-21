@@ -1,6 +1,7 @@
 package antikristianos.pzoptpreloader;
 
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.*;
 
 /** Own source-only raster and lookup adapters; original shader bodies remain installed inputs. */
@@ -70,12 +71,27 @@ public final class OffscreenReflectionShaders {
             }
             """;
     }
+    private static final Set<String> DAMN_MODEL_SHADERS=Set.of(
+        "damn_vehicle_shader","damn_vehicle_noreflect_shader","damn_vehicle_solid_shader",
+        "damn_vehicle_tinted_shader","damn_wheel_shader");
+
+    static boolean vehicleProjection(String material){
+        return material!=null&&(material.startsWith("vehicle")||DAMN_MODEL_SHADERS.contains(material));
+    }
     public static CharSequence filter(CharSequence input,String path) {
         if(input==null||path==null)return input;
         OffscreenReflectionState.shadersChanged();
-        String name=path.replace('\\','/').toLowerCase(Locale.ROOT), source=input.toString();
+        String name=path.replace('\\','/').toLowerCase(Locale.ROOT), source=SwayLightingShader.stabilize(input.toString());
         boolean chunk=name.matches(".*/(?:chunkshader|pzopt_(?:chunkbase|chunkstock|sfchunk|swchunk))\\.(?:frag|vert)"),
             model=name.matches(".*/(?:animaleffect|(?:basiceffect|vehicle|imposter|skinned|itemmodel|worlditem)[^/]*)\\.(?:frag|vert)");
+        if(!model&&(name.endsWith(".vert")||name.endsWith(".frag"))){
+            String material=name.substring(name.lastIndexOf('/')+1,name.length()-5);
+            if(material.endsWith("_static"))material=material.substring(0,material.length()-7);
+            model=DAMN_MODEL_SHADERS.contains(material);
+        }
+        if (NativeSource.hasAgentConditions(RuntimeState.payload)) {
+            source = VoxelCanopyShader.smoothLighting(source);
+        }
         if(source.contains("float pzSsrLookup("))source=lookup(source);
         if(chunk||model)source=name.endsWith(".vert")?vertex(source):raster(source,chunk);
         return source;
@@ -174,6 +190,7 @@ public final class OffscreenReflectionShaders {
             source=guardScatter(source);
         }
         if(masked){
+            source=SwayLightingShader.keepPhysicalReplayStill(source);
             String cutoff="if (pzSsrMapC.w <= 0.0 || PZ_SSR_OUT.a < 0.5) return;";
             if(source.indexOf(cutoff)<0||source.indexOf(cutoff)!=source.lastIndexOf(cutoff))throw new IllegalStateException("Unknown native reflection material cutoff");
             source=source.replace(cutoff,"if (pzSsrMapC.w <= 0.0 || PZ_SSR_OUT.a < (("+PHYSICAL_MASK_ON+">1.5 || "+PASS+">1.5)?0.01:0.5)) return;");

@@ -67,6 +67,10 @@ public final class Payload {
     public void prepareEarlyEmission(Map<String,byte[]> loaded,boolean server) throws IOException {
         Map<String,byte[]> definitions=new TreeMap<>();
         for (String name:classNames()) definitions.put(name,classBytes(name,server));
+        if(NativeSource.hasAgentConditions(this)){
+            EarlyClassAdapter.retainLoadedLuaConversion(definitions,loaded);
+            EarlyClassAdapter.omitLoadedCoreAgentDonor(definitions,loaded);
+        }
         EarlyClassAdapter adapter=EarlyClassAdapter.prepare(definitions,loaded);
         if(NativeSource.is(this))omitted=NativeSource.omitVanilla(definitions);
         try (JarFile game=new JarFile(Compatibility.gameJar().toFile())) { ClassReferences.verify(definitions,game); }
@@ -116,7 +120,8 @@ public final class Payload {
     /** Shared by discovery and retained originals; upstream installation tools are never runtime inputs. */
     static boolean runtimeFile(String relative) {
         String lower=relative.toLowerCase(Locale.ROOT);
-        if(lower.startsWith("pzopt/agent/")||lower.startsWith("pzopt/uninstall/")||lower.startsWith("pzopt/licenses/"))return false;
+        if(lower.startsWith("pzopt/agent/")||lower.startsWith("pzopt/branches/")
+            ||lower.startsWith("pzopt/uninstall/")||lower.startsWith("pzopt/licenses/"))return false;
         for(String extension:List.of(".cmd",".bat",".ps1",".bash",".sh"))if(lower.endsWith(extension))return false;
         return relative.endsWith(".class")||relative.startsWith("media/")||relative.startsWith("pzopt/")||relative.startsWith("natives/");
     }
@@ -159,11 +164,15 @@ public final class Payload {
         }
         byte[] source=baseClassBytes(name);
         if(source==null)throw new IOException("Missing prepared definition: "+name);
+        if(!server&&name.equals(LuaBreakpointCostRepair.TARGET)&&NativeSource.BUILD_423_COMPOSITE_COMMIT.equals(NativeSource.sourceCommit(this)))
+            source=LuaBreakpointCostRepair.patch(source);
         if(!server&&shoreLighting&&NativeSource.builtFor423(this))source=BushGroundCoverage.reflectionDepth(name,source);
         if(!server&&NativeSource.is(this))source=IssueSafetyRepair.patch(name,source);
         if(!server&&NativeSource.retainLighting(this)&&Build423Compatibility.supportsRevision(Compatibility.runtimeRevision()))
             source=RippleWorkerRepair.patch(name,source);
         if(!server&&NativeSource.builtFor423(this))source=VehicleLightOriginRepair.patch(name,source);
+        if(!server&&NativeSource.retainLighting(this)&&NativeSource.BUILD_423_COMPOSITE_COMMIT.equals(NativeSource.sourceCommit(this)))
+            source=VoxelCanopySky.patch(name,source);
         if(!server&&NativeSource.is(this))source=ViewpointAnimationRepair.patch(name,source);
         if(!server&&NativeSource.is(this))source=ViewpointSkeletonRepair.patch(name,source);
         if(!server&&NativeSource.is(this))source=ViewpointTextureRepair.patch(name,source);
@@ -189,6 +198,10 @@ public final class Payload {
         if(NativeSource.is(this))bytes=SplitScreenHdrRepair.patch(name,bytes,NativeSource.sourceCommit(this));
         if(SnowTrackTintRepair.targets(name)&&Build423Compatibility.supports(this,Compatibility.runtimeRevision()))
             bytes=SnowTrackTintRepair.patch(name,bytes);
+        if(shoreLighting&&NativeSource.BUILD_423_COMPOSITE_COMMIT.equals(NativeSource.sourceCommit(this))){
+            if(name.equals(TreeCanopyAo.TARGET))bytes=BushContactAo.patch(name,TreeCanopyAo.patch(bytes));
+            if(name.equals(BushContactAo.JOB))bytes=BushContactAo.patch(name,bytes);
+        }
         return uiStencil?UiStencilRepair.patch(name,bytes):bytes;
         } finally {NativeSource.leave(previousNative);}
     }

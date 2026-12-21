@@ -65,10 +65,11 @@ public final class Installation {
             }
             installedVersion = Installer.installedLabel(installed);
             updateStatus = "checking";
-            System.out.println("[PZOptPreloader] checking GitHub updates for config installation " + installedVersion);
+            System.out.println("[PZOptPreloader] checking bundled release for config installation " + installedVersion);
             Thread check = new Thread(() -> {
                 try {
-                    if (considerChoices(installed,Installer.checkChoices())) {
+                    String revision = revision();
+                    if (considerUpdate(installed, revision, SourcePaths.sourceConfig())) {
                         Installer.Release release=compatibleRelease;
                         if (Files.isDirectory(SourcePaths.pendingDirectory())) {
                             try {
@@ -97,9 +98,10 @@ public final class Installation {
             && Arrays.stream(ProcessHandle.current().info().arguments().orElseGet(() -> new String[0])).noneMatch("-coop"::equals);
     }
 
-    static boolean considerChoices(Payload installed, Installer.Choices choices) throws IOException {
-        Installer.Release release = choices.compatible();
-        if (release == null || !Installer.isNewer(installed, release)) return false;
+    static boolean considerUpdate(Payload installed, String revision, Path config) throws IOException {
+        Installer.Release release = Installer.latestReviewedRelease(revision);
+        if (release == null || !Installer.isNewer(installed, release)
+                || SourceHistory.ignoredRelease(config, revision, release.digest())) return false;
         offerUpdate(release);
         return true;
     }
@@ -154,12 +156,14 @@ public final class Installation {
         if (cancelled) throw new java.util.concurrent.CancellationException("Installation cancelled before publication");
         progress = next;
     }
-    /** Fixed upstream URL: Vanilla's Lua openUrl deliberately rejects non-Indie-Stone URLs. */
+    /** Open the pinned upstream release page from the manual-install button. */
     public static boolean openReleases() { return browseReleases(zombie.network.DesktopBrowser::openURL); }
     static boolean browseReleases(java.util.function.Predicate<String> opener) {
         try {
-            boolean opened = opener.test(Installer.RELEASES_URL);
-            if (!opened) System.err.println("[PZOptPreloader] browser did not open " + Installer.RELEASES_URL);
+            String url = releasesUrl();
+            if (url.isEmpty()) return false;
+            boolean opened = opener.test(url);
+            if (!opened) System.err.println("[PZOptPreloader] browser did not open " + url);
             return opened;
         } catch (RuntimeException error) {
             System.err.println("[PZOptPreloader] cannot open releases page: " + error);
@@ -188,7 +192,10 @@ public final class Installation {
             return true;
         }catch(Exception error){reason="failed";progress=new Installer.Progress("failed",0,0,error.toString());return false;}
     }
-    public static String releasesUrl() { return Installer.RELEASES_URL; }
+    public static String releasesUrl() {
+        Installer.Release release = Installer.latestReviewedRelease(zombie.GitVersion.REVISION);
+        return release == null ? "" : release.page();
+    }
     public static synchronized boolean busy() { return worker != null && worker.isAlive(); }
 
     public static synchronized boolean startDownload() {

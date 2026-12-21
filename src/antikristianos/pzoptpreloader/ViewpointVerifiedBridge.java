@@ -9,7 +9,11 @@ import java.util.concurrent.ConcurrentHashMap;
 /** Install new optional bridges only after resource, live-method and effective-byte checks. */
 public final class ViewpointVerifiedBridge {
     static final String WORKSHOP_ARCHIVE="5094c574ec906308dfdad8fbba67c63ba7dbbb2364f1647093fa43772082c485";
+    static final String UPDATED_WORKSHOP_ARCHIVE="2acbefd11a7676c28efa661d440967c75ae992156b6ea52b2b35b38597f7f4bc";
     static final String WORKSHOP_VERSION="0.1.7.2";
+    static boolean reviewedWorkshopArchive(String hash) {
+        return WORKSHOP_ARCHIVE.equals(hash)||UPDATED_WORKSHOP_ARCHIVE.equals(hash);
+    }
     @FunctionalInterface public interface Patch { byte[] apply(String name,byte[] bytes)throws IOException; }
     private ViewpointVerifiedBridge() { }
 

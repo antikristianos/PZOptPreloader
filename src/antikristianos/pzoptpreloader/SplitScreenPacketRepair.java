@@ -25,10 +25,8 @@ public final class SplitScreenPacketRepair {
         var actual=Compatibility.methods(bytes);
         for(String key:methods.keySet()){
             String expected=methods.getJSONObject(key).getString("sha256"), fingerprint=actual.get(key);
-            if(!expected.equals(fingerprint)&&!((NativeSource.BUILD_423_UPDATE_COMMIT.equals(commit)
-                ||NativeSource.BUILD_423_LIGHTING_COMMIT.equals(commit)||NativeSource.BUILD_423_WINDOWS_COMMIT.equals(commit)
-                ||NativeSource.BUILD_423_OCCUPANTS_COMMIT.equals(commit))&&NativeSource.rc1RepairPin(expected,fingerprint)))
-                throw new IOException("Unsupported native packet selector boundary: "+name+"."+key);
+            if(!expected.equals(fingerprint)&&!(NativeSource.reviewed423Commit(commit)&&NativeSource.rc1RepairPin(expected,fingerprint)))
+                throw new IOException("Unsupported native packet selector boundary: "+name+"."+key+" ("+expected+" -> "+fingerprint+")");
         }
         InputCode code=new InputCode(bytes);int[] changed={0};ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){

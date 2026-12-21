@@ -15,7 +15,7 @@ public final class RippleWorkerRepair {
     public static byte[] patch(String name,byte[] bytes)throws IOException {
         if(!PINS.containsKey(name))return bytes;
         String target=name.equals(RIPPLES)?"zombieUpdated(Lzombie/characters/IsoZombie;)V":"joinPending()V";
-        if(!PINS.get(name).equals(Compatibility.methods(bytes).get(target)))
+        if(!RepairProfiles.matches(PINS.get(name),Compatibility.methods(bytes).get(target)))
             throw new IOException("Unreviewed ripple worker boundary: "+name+"."+target);
         ClassReader reader=new ClassReader(bytes);
         if(!name.equals(reader.getClassName()))throw new IOException("Ripple worker class identity differs");

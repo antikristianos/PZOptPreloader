@@ -13,7 +13,7 @@ public final class SchedulerProgressRepair {
     public static byte[] patch(String name,byte[] bytes)throws IOException {
         if(!TARGET.equals(name))return bytes;
         ClassReader reader=new ClassReader(bytes);
-        if(!TARGET.equals(reader.getClassName())||!PLAN_PIN.equals(Compatibility.methods(bytes).get("plan(I)V")))
+        if(!TARGET.equals(reader.getClassName())||!RepairProfiles.matches(PLAN_PIN,Compatibility.methods(bytes).get("plan(I)V")))
             throw new IOException("Unsupported scheduler progress plan boundary");
         Set<String> fields=new HashSet<>();int[] hits={0};
         ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
