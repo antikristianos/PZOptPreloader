@@ -17,7 +17,9 @@ public final class BushGroundCoverage {
     private BushGroundCoverage(){ }
     public static byte[] patch(String name,byte[] bytes)throws IOException {
         if(!name.equals(CELL)||!NativeSource.currentRepair())return bytes;
-        if(!PIN.equals(Compatibility.methods(bytes).get(METHOD+DESC)))throw new IOException("Unsupported ground-bush admission boundary");
+        String fingerprint = Compatibility.methods(bytes).get(METHOD + DESC);
+        if (!RepairProfiles.matches(PIN, fingerprint)) throw new IOException("Unsupported ground-bush admission boundary");
+        int returns = PIN.equals(fingerprint) ? 7 : 8;
         ClassReader reader=new ClassReader(bytes);ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);int[] hits={0};
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
             @Override public MethodVisitor visitMethod(int access,String n,String d,String signature,String[] exceptions){
@@ -29,7 +31,7 @@ public final class BushGroundCoverage {
                 }};
             }
         },0);
-        if(hits[0]!=7)throw new IOException("Ground-bush admission return shape: "+hits[0]);
+        if(hits[0]!=returns)throw new IOException("Ground-bush admission return shape: "+hits[0]);
         return writer.toByteArray();
     }
     public static byte[] reflectionDepth(String name,byte[] bytes)throws IOException{

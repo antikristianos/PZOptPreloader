@@ -15,6 +15,8 @@ public final class Payload {
     public final Path root;
     public final Properties build;
     public final Set<String> targets;
+    private static final String ITEM_TAG = "zombie/scripting/objects/ItemTag";
+    private final boolean serverItemTags;
     public final Map<String, Path> classes = new TreeMap<>();
     public final Map<String, Path> media = new TreeMap<>();
     public final Map<String, Path> resources = new TreeMap<>();
@@ -37,6 +39,8 @@ public final class Payload {
         byte[] bytes=prepared==null?Files.readAllBytes(classes.get(name)):prepared.get(name);
         if(bytes==null)throw new IOException("Missing prepared definition: "+name);return bytes.clone();
     }
+    private FasterConditions.Selection conditions;
+
     public synchronized void prepare(String actual)throws IOException {
         if(prepared!=null)return;
         Map<String,byte[]> candidate=Compatibility.prepare(this,actual);
@@ -65,6 +69,9 @@ public final class Payload {
         prepareEarlyEmission(loaded,false);
     }
     public void prepareEarlyEmission(Map<String,byte[]> loaded,boolean server) throws IOException {
+        prepareEarlyEmission(loaded, server, loaded.keySet());
+    }
+    void prepareEarlyEmission(Map<String, byte[]> loaded, boolean server, Set<String> alreadyLoaded) throws IOException {
         Map<String,byte[]> definitions=new TreeMap<>();
         for (String name:classNames()) definitions.put(name,classBytes(name,server));
         if(NativeSource.hasAgentConditions(this)){
@@ -74,7 +81,12 @@ public final class Payload {
         EarlyClassAdapter adapter=EarlyClassAdapter.prepare(definitions,loaded);
         if(NativeSource.is(this))omitted=NativeSource.omitVanilla(definitions);
         try (JarFile game=new JarFile(Compatibility.gameJar().toFile())) { ClassReferences.verify(definitions,game); }
+        conditions=FasterConditions.prepare(this, definitions, alreadyLoaded, server);
         emitted=definitions;serverEmission=server;adapter.activate();
+        if (FasterConditions.supports(this))
+            System.out.println("[PZOptPreloader] Faster conditions: " + (!conditions.available() ? "unavailable"
+                : conditions.targets().isEmpty() ? "off" : conditions.methods() + " changed methods in "
+                    + conditions.targets().size() + " classes, " + conditions.skipped().size() + " classes retained"));
     }
     public boolean manualAdpPhysics(){return manualAdp!=ManualAdpCompatibility.Kind.ABSENT;}
     public boolean manualAdpOptimizedPhysics(){return manualAdp==ManualAdpCompatibility.Kind.OPTCOMPAT;}
@@ -105,6 +117,10 @@ public final class Payload {
             }
         }
         for (String target : targets) if (!classes.containsKey(target)) throw new IOException("Missing override: " + target);
+        // Item uses TagSet on newer builds. Its indexed tags must be selected before schema capture.
+        serverItemTags = NativeSource.builtFor423(this) && classes.containsKey("pzopt/TagSet");
+        if (serverItemTags && !targets.contains(ITEM_TAG))
+            throw new IOException("PZO TagSet requires its matching ItemTag override");
         Path manifest = root.resolve("pzopt-files.txt");
         if (Files.isRegularFile(manifest)) {
             for (String line : Files.readAllLines(manifest)) {
@@ -126,11 +142,18 @@ public final class Payload {
         return relative.endsWith(".class")||relative.startsWith("media/")||relative.startsWith("pzopt/")||relative.startsWith("natives/");
     }
 
+    void activateFasterConditions() {
+        if (conditions != null) conditions.activate();
+    }
+    boolean fasterConditionsAvailable() { return conditions != null && conditions.available(); }
+
     public boolean selected(String name, boolean server) {
+        if (conditions != null && conditions.targets().contains(name)) return true;
         if(omitted.contains(name))return false;
         if(!server&&shoreLighting&&StartupScreens.nativeLogo(name))return false;
         if(!server&&manualAdpPhysics()&&name.equals(ManualAdpCompatibility.SIMULATION))return false;
         if (server && name.equals(VehicleZoneRepair.TARGET)) return serverVehicleZones != null;
+        if (server && serverItemTags && name.equals(ITEM_TAG)) return true;
         Set<String> selected = server ? SERVER_TARGETS : targets;
         return selected.stream().anyMatch(target -> name.equals(target) || name.startsWith(target + "$"));
     }
@@ -148,7 +171,7 @@ public final class Payload {
             ? "Vanilla retained; no verified repaired method" : "verified repair enabled; remaining IsoMetaGrid methods stay Vanilla"));
     }
 
-    public int serverFamilyCount() { return SERVER_TARGETS.size() + (serverVehicleZones == null ? 0 : 1); }
+    public int serverFamilyCount() { return SERVER_TARGETS.size() + (serverItemTags ? 1 : 0) + (serverVehicleZones == null ? 0 : 1); }
 
     public byte[] classBytes(String name, boolean server) throws IOException {
         boolean previousNative=NativeSource.enter(this);
@@ -164,14 +187,14 @@ public final class Payload {
         }
         byte[] source=baseClassBytes(name);
         if(source==null)throw new IOException("Missing prepared definition: "+name);
-        if(!server&&name.equals(LuaBreakpointCostRepair.TARGET)&&NativeSource.BUILD_423_COMPOSITE_COMMIT.equals(NativeSource.sourceCommit(this)))
+        if(!server&&name.equals(LuaBreakpointCostRepair.TARGET)&&NativeSource.hasCompositeRepairs(NativeSource.sourceCommit(this)))
             source=LuaBreakpointCostRepair.patch(source);
         if(!server&&shoreLighting&&NativeSource.builtFor423(this))source=BushGroundCoverage.reflectionDepth(name,source);
         if(!server&&NativeSource.is(this))source=IssueSafetyRepair.patch(name,source);
         if(!server&&NativeSource.retainLighting(this)&&Build423Compatibility.supportsRevision(Compatibility.runtimeRevision()))
             source=RippleWorkerRepair.patch(name,source);
         if(!server&&NativeSource.builtFor423(this))source=VehicleLightOriginRepair.patch(name,source);
-        if(!server&&NativeSource.retainLighting(this)&&NativeSource.BUILD_423_COMPOSITE_COMMIT.equals(NativeSource.sourceCommit(this)))
+        if(!server&&NativeSource.retainLighting(this)&&NativeSource.hasCompositeRepairs(NativeSource.sourceCommit(this)))
             source=VoxelCanopySky.patch(name,source);
         if(!server&&NativeSource.is(this))source=ViewpointAnimationRepair.patch(name,source);
         if(!server&&NativeSource.is(this))source=ViewpointSkeletonRepair.patch(name,source);
@@ -181,6 +204,9 @@ public final class Payload {
         if(!server&&NativeSource.is(this))source=FogDepthCopyRepair.patch(name,source);
         if(!server&&manualAdp==ManualAdpCompatibility.Kind.STANDARD)source=ManualAdpCompatibility.keepManualPhysics(name,source);
         byte[] bytes = VehicleZoneRepair.patch(name,source);
+        if (server && name.equals("zombie/MapCollisionData") && NativeSource.builtFor423(this)
+                && !selected("zombie/popman/ZombiePopulationManager", true))
+            return ServerPopulationSaveRepair.patch(bytes);
         if(server)return bytes;
         if(shoreLighting)bytes=StartupScreens.patch(name,bytes);
         if(!server&&NativeSource.builtFor423(this))bytes=StartupScreens.patchInitialFocus(name,bytes);
@@ -197,8 +223,10 @@ public final class Payload {
         if(!server&&NativeSource.currentFeatures(this))bytes=NativeVehicleCharactersRepair.patch(name,bytes);
         if(NativeSource.is(this))bytes=SplitScreenHdrRepair.patch(name,bytes,NativeSource.sourceCommit(this));
         if(SnowTrackTintRepair.targets(name)&&Build423Compatibility.supports(this,Compatibility.runtimeRevision()))
-            bytes=SnowTrackTintRepair.patch(name,bytes);
-        if(shoreLighting&&NativeSource.BUILD_423_COMPOSITE_COMMIT.equals(NativeSource.sourceCommit(this))){
+            bytes=SnowTrackTintRepair.patch(name,bytes,NativeSource.hasBranchRepairs(NativeSource.sourceCommit(this)));
+        if(name.startsWith("pzopt/GroundTracks")&&NativeSource.hasBranchRepairs(NativeSource.sourceCommit(this)))
+            bytes=SnowTrackMaskRepair.patch(name,bytes);
+        if(shoreLighting&&NativeSource.hasCompositeRepairs(NativeSource.sourceCommit(this))){
             if(name.equals(TreeCanopyAo.TARGET))bytes=BushContactAo.patch(name,TreeCanopyAo.patch(bytes));
             if(name.equals(BushContactAo.JOB))bytes=BushContactAo.patch(name,bytes);
         }

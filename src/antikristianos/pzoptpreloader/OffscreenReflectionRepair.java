@@ -44,7 +44,7 @@ public final class OffscreenReflectionRepair {
             String walk=actual.containsKey(cameraWalk)?cameraWalk:"runWalk(Ljava/util/Set;ZZZ)V";
             expected=new JSONObject().put(walk,new JSONArray().put("e72bbbe2f8c9ce70f0e8cb687a88f7c05f3a062ece9cf6e45399e5765619cc65"));
         }
-        for(String key:expected.keySet())if(expected.getJSONArray(key).toList().stream().noneMatch(previous->RepairProfiles.matches((String)previous,actual.get(key))))throw new IOException("Unsupported offscreen source method: "+name+"."+key);
+        for(String key:expected.keySet())if(expected.getJSONArray(key).toList().stream().noneMatch(previous->RepairProfiles.matches((String)previous,actual.get(key))))throw new IOException("Unsupported offscreen source method: "+name+"."+key+" actual="+actual.get(key));
         var targets=expected;
         boolean movingAdmission=name.equals("pzopt/Ssr")&&NativeSource.build423NativeRepair();
         ClassReader reader=new ClassReader(bytes);if(!reader.getClassName().equals(name))throw new IOException("Offscreen source class identity");

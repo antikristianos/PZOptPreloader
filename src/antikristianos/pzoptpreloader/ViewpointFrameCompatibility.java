@@ -63,7 +63,7 @@ public final class ViewpointFrameCompatibility {
     }
 
     private static void addIsoUpkeep(Instrumentation inst, ClassLoader loader, Map<String, Class<?>> selected) {
-        if (!NativeSource.BUILD_423_COMPOSITE_COMMIT.equals(NativeSource.sourceCommit(RuntimeState.payload))) return;
+        if (!NativeSource.hasCompositeRepairs(NativeSource.sourceCommit(RuntimeState.payload))) return;
         String name = ViewpointFrameRepair.ISO_UPKEEP;
         try (InputStream input = loader.getResourceAsStream(name + ".class")) {
             if (input == null || !ViewpointFrameRepair.ISO_UPKEEP_HASH.equals(Compatibility.hash(input.readAllBytes()))) return;

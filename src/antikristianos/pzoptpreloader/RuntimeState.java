@@ -59,7 +59,9 @@ public final class RuntimeState {
         try{
         boolean extended=(!server&&Compatibility.extendedSource(candidate))||NativeSource.is(candidate);
         Map<Class<?>,byte[]> loaded=new LinkedHashMap<>();
+        Set<String> alreadyLoaded = new HashSet<>();
         for (Class<?> cls : instrumentation.getAllLoadedClasses()) {
+            alreadyLoaded.add(cls.getName().replace('.', '/'));
             String name = cls.getName().replace('.', '/');
             if (!candidate.selected(name, server)) continue;
             try (InputStream input = cls.getClassLoader().getResourceAsStream(name + ".class")) {
@@ -72,7 +74,7 @@ public final class RuntimeState {
         if (extended) {
             Map<String,byte[]> schemas=new TreeMap<>();
             loaded.forEach((cls,bytes)->schemas.put(cls.getName().replace('.','/'),bytes));
-            candidate.prepareEarlyEmission(schemas,server);
+            candidate.prepareEarlyEmission(schemas,server,alreadyLoaded);
             for(Class<?> cls:loaded.keySet())if(candidate.selected(cls.getName().replace('.','/'),false))pending.put(cls,new LambdaAdapter.Prepared(
                 RuntimeStorage.routeWriters(cls.getName().replace('.','/'), candidate.classBytes(cls.getName().replace('.','/'),server)),null,null));
         }
@@ -84,6 +86,7 @@ public final class RuntimeState {
         if(!server&&candidate.manualAdpPhysics())
             System.out.println("[PZOptPreloader] Verified installed manual ADP owns WorldSimulation; massScaler and complete ADP physics retained. "
                 +(candidate.manualAdpOptimizedPhysics()?"Existing optcompat vehicle smoothing/step hooks retained.":"PZOpt vehicle smoothing/step overrides are inactive for this standard ADP process; saved options are unchanged."));
+        candidate.activateFasterConditions();
         instrumentation.appendToSystemClassLoaderSearch(helperJar);
         System.out.println("[PZOptPreloader] helper JAR: " + helperJar.getName());
         instrumentation.addTransformer(new Transformer(), false);
@@ -173,6 +176,12 @@ public final class RuntimeState {
                 if (payload.selected(name, server) && payload.hasClass(name)) {
                     byte[] bytes = RuntimeStorage.routeWriters(name, cachedClass(name));
                     definitions.put(name, bytes); return bytes;
+                }
+                if (!server && IssueSafetyRepair.LUNGE.equals(name)
+                        && NativeSource.hasBranchRepairs(NativeSource.sourceCommit(payload))) {
+                    byte[] bytes = IssueSafetyRepair.patchLunge(input);
+                    if (bytes != null) definitions.put(name, bytes);
+                    return bytes;
                 }
                 if (name.startsWith("pzopt/") && payload.hasClass(name)) {
                     return helperBridges(name, RuntimeStorage.routeWriters(name, input));
