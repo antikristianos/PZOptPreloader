@@ -31,7 +31,7 @@ final class SnowTrackTintRepair {
         return CELL.equals(name) || PINS.containsKey(name);
     }
 
-    static byte[] patch(String name, byte[] bytes) throws IOException {
+    static byte[] patch(String name, byte[] bytes, boolean groundEdges) throws IOException {
         if (!targets(name)) return bytes;
         if (!CELL.equals(name)) {
             String expected = PINS.get(name);
@@ -47,8 +47,33 @@ final class SnowTrackTintRepair {
             @Override
             public MethodVisitor visitMethod(int access, String method, String descriptor, String signature, String[] errors) {
                 return new MethodVisitor(Opcodes.ASM9, super.visitMethod(access, method, descriptor, signature, errors)) {
+                    private static final String STAMP = "antikristianos/pzoptpreloader/SnowTrackStamp";
+                    private final boolean state = groundEdges && STATE.equals(name);
+                    private final boolean bin = state && method.equals("bin") && descriptor.equals("(Lpzopt/GroundState$Frame;J)V");
+                    private final boolean decay = state && method.equals("decayChunk") && descriptor.equals("(Lpzopt/GroundState$Frame;IIFJ)V");
+                    private boolean materialShift;
+
+                    @Override
+                    public void visitIntInsn(int opcode, int operand) {
+                        if ((bin || decay) && opcode == Opcodes.BIPUSH && operand == 24) materialShift = true;
+                        super.visitIntInsn(opcode, operand);
+                    }
+
                     @Override
                     public void visitMethodInsn(int opcode, String owner, String call, String type, boolean itf) {
+                        if (state && method.equals("renderFrame") && opcode == Opcodes.INVOKESTATIC) {
+                            if (owner.equals("org/lwjgl/opengl/GL20") && call.equals("glUseProgram") && type.equals("(I)V")) {
+                                super.visitInsn(Opcodes.DUP);
+                                super.visitMethodInsn(opcode, owner, call, type, itf);
+                                super.visitMethodInsn(opcode, STAMP, "begin", type, false);
+                                sites[0]++;
+                                return;
+                            }
+                            if (owner.equals("pzopt/DefaultProgram") && call.equals("restore") && type.equals("()V")) {
+                                super.visitMethodInsn(opcode, STAMP, "end", type, false);
+                                sites[0]++;
+                            }
+                        }
                         if (CELL.equals(name) && method.equals("pzoptBakeSnow") && descriptor.equals(CHUNK_LEVEL)
                             && ((owner.equals("zombie/iso/fboRenderChunk/FBORenderSnow") && call.equals("RenderSnow") && type.equals(CHUNK_LEVEL))
                                 || (owner.equals("antikristianos/pzoptpreloader/ShoreWeatherState") && call.equals("snow")
@@ -59,14 +84,16 @@ final class SnowTrackTintRepair {
                         }
                         if (TRACKS.equals(name) && ((method.equals("bakeFloor") && descriptor.equals(CHUNK_LEVEL))
                             || (method.equals("afterComposite") && descriptor.equals("(I)V")))
-                            && opcode == Opcodes.INVOKESTATIC && owner.equals(STATE) && call.equals("surfaces") && type.equals(MATERIALS)) {
-                            super.visitMethodInsn(opcode, TINT, "renderSurfaces", type, false);
+                            && opcode == Opcodes.INVOKESTATIC && owner.equals(STATE) && type.equals(MATERIALS)
+                            && (call.equals("surfaces") || method.equals("bakeFloor") && call.equals("surfacesAtBake"))) {
+                            super.visitMethodInsn(opcode, TINT, call.equals("surfacesAtBake") ? "renderBakeSurfaces" : "renderSurfaces", type, false);
                             sites[0]++;
                             return;
                         }
                         if (STATE.equals(name) && method.equals("surfaces") && descriptor.equals(MATERIALS)
                             && opcode == Opcodes.INVOKESTATIC && owner.equals("pzopt/GroundTiles") && call.equals("surface") && type.equals(SURFACE)) {
-                            super.visitMethodInsn(opcode, TINT, "trackSurface", type, false);
+                            super.visitMethodInsn(opcode, groundEdges ? "antikristianos/pzoptpreloader/GroundTrackEdges" : TINT,
+                                groundEdges ? "surface" : "trackSurface", type, false);
                             sites[0]++;
                             return;
                         }
@@ -75,6 +102,16 @@ final class SnowTrackTintRepair {
 
                     @Override
                     public void visitInsn(int opcode) {
+                        if (materialShift && opcode == Opcodes.ISHL) {
+                            materialShift = false;
+                            super.visitInsn(opcode);
+                            // The pinned bin and decay loops keep absolute square x/y in these locals.
+                            super.visitVarInsn(Opcodes.ILOAD, bin ? 17 : 13);
+                            super.visitVarInsn(Opcodes.ILOAD, bin ? 16 : 14);
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, TINT, "stampMaterial", "(III)I", false);
+                            sites[0]++;
+                            return;
+                        }
                         if (RULES.equals(name) && method.equals("rebakes") && opcode == Opcodes.IRETURN) {
                             super.visitMethodInsn(Opcodes.INVOKESTATIC, TINT, "rebakeGrassColour", "(Z)Z", false);
                             sites[0]++;
@@ -89,6 +126,11 @@ final class SnowTrackTintRepair {
                             super.visitMethodInsn(Opcodes.INVOKESTATIC, TINT, "dropPaved", "(Z)Z", false);
                             sites[0]++;
                         }
+                        if (state && method.equals("<clinit>") && opcode == Opcodes.PUTSTATIC && owner.equals(STATE)
+                                && field.equals("GLSL_CS_MAIN")) {
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, STAMP, "shader", "(Ljava/lang/String;)Ljava/lang/String;", false);
+                            sites[0]++;
+                        }
                         if (GLSL.equals(name) && method.equals("<clinit>") && opcode == Opcodes.PUTSTATIC && owner.equals(GLSL)
                             && (field.equals("LOOK") || field.equals("BAKE_FRAG") || field.equals("RT_FRAG"))) {
                             super.visitMethodInsn(Opcodes.INVOKESTATIC, TINT, "shader" + field, "(Ljava/lang/String;)Ljava/lang/String;", false);
@@ -100,6 +142,7 @@ final class SnowTrackTintRepair {
             }
         }, 0);
         int expected = GLSL.equals(name) ? 3 : STATE.equals(name) || TRACKS.equals(name) ? 2 : 1;
+        if (groundEdges && STATE.equals(name)) expected += 7;
         if (sites[0] != expected) throw new IOException("Unexpected snow-track sites: " + name + ": " + sites[0]);
         return writer.toByteArray();
     }

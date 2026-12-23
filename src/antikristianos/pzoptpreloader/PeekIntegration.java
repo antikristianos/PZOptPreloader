@@ -55,6 +55,7 @@ public final class PeekIntegration {
         ViewpointTickCompatibility.afterJavaMods();
         ViewpointFrameCompatibility.afterJavaMods();
         ViewpointNativePresentationCompatibility.afterJavaMods();
+        ViewpointGroundTracks.afterJavaMods();
         ViewpointTextureCompatibility.afterJavaMods();
         ViewpointPacingCompatibility.afterJavaMods();
         ViewpointCoreCompatibility.afterJavaMods();

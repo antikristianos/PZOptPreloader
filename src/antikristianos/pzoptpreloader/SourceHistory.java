@@ -66,7 +66,8 @@ public final class SourceHistory {
                     files.put("pzopt-files.txt",manifest);
                     for(String line:Files.readAllLines(manifest))if(!line.isBlank()&&!line.startsWith("#")){
                         Path file=member(payload.root,line);
-                        if(Payload.runtimeFile(payload.root.relativize(file).toString().replace('\\','/')))files.put(relative(payload.root,file),file);
+                        String name=relative(payload.root,file);
+                        if(Payload.runtimeFile(name)||FasterConditions.sourceInput(payload,name)&&Files.isRegularFile(file))files.put(name,file);
                     }
                 }
                 if(Files.isRegularFile(receipt))files.put(receipt.getFileName().toString(),receipt);

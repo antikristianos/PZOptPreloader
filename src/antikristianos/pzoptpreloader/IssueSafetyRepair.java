@@ -17,6 +17,41 @@ public final class IssueSafetyRepair {
             "runNext()V","5c84f60767bd24c83bdee1bfc407fc65ac353de6833481007831b351d220b0e8"),
         LUA,Map.of("pcallvoid"+ARRAY,"8d9b2fc26fdd8f031f19c90c804c4978c83f623870330e336363d6baebca8738"));
     private IssueSafetyRepair() { }
+
+    static final String LUNGE = "zombie/ai/states/LungeState";
+    private static final String LUNGE_423 = "86c2a8a51b0c6d2979da273dc126545c0b350c6b5c7207d70161f873b3804634";
+
+    /** Keep the last facing when the normalized target delta is zero. Continue the state tick. */
+    public static void faceLunge(zombie.characters.IsoZombie actor, zombie.iso.Vector2 delta) {
+        if (delta.x != 0f || delta.y != 0f) actor.setForwardDirection(delta);
+    }
+
+    static byte[] patchLunge(byte[] input) {
+        if (!LUNGE_423.equals(Compatibility.hash(input))) {
+            System.err.println("[PZOptPreloader] Unrecognized LungeState, retaining incoming class");
+            return null;
+        }
+        var reader = new ClassReader(input);
+        var writer = new ClassWriter(reader, 0);
+        int[] sites = {0};
+        reader.accept(new ClassVisitor(Opcodes.ASM9, writer) {
+            @Override public MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] errors) {
+                var out = super.visitMethod(access, name, desc, sig, errors);
+                if (!name.equals("execute") || !desc.equals("(Lzombie/characters/IsoGameCharacter;)V")) return out;
+                return new MethodVisitor(Opcodes.ASM9, out) {
+                    @Override public void visitMethodInsn(int op, String owner, String method, String type, boolean itf) {
+                        if (op == Opcodes.INVOKEVIRTUAL && owner.equals("zombie/characters/IsoZombie")
+                                && method.equals("setForwardDirection") && type.equals("(Lzombie/iso/Vector2;)V")) {
+                            sites[0]++;
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, "antikristianos/pzoptpreloader/IssueSafetyRepair",
+                                "faceLunge", "(Lzombie/characters/IsoZombie;Lzombie/iso/Vector2;)V", false);
+                        } else super.visitMethodInsn(op, owner, method, type, itf);
+                    }
+                };
+            }
+        }, 0);
+        return sites[0] == 1 ? writer.toByteArray() : null;
+    }
     public static byte[] patch(String name,byte[] bytes)throws IOException {
         var pins=PINS.get(name);if(pins==null)return bytes;
         var actual=Compatibility.methods(bytes);

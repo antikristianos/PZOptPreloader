@@ -17,7 +17,7 @@ public final class SsrHashExtentRepair {
     public static byte[] patch(String name,byte[] bytes)throws IOException{
         if(!TARGET.equals(name))return bytes;
         ClassReader reader=new ClassReader(bytes);
-        if(!TARGET.equals(reader.getClassName())||!PIN.equals(Compatibility.methods(bytes).get(METHOD+DESC)))
+        if(!TARGET.equals(reader.getClassName())||!RepairProfiles.matches(PIN,Compatibility.methods(bytes).get(METHOD+DESC)))
             throw new IOException("Unsupported split-screen SSR hash extent boundary: "+name);
         int[] hits={0,0};ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){

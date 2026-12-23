@@ -41,7 +41,7 @@ public final class SplitScreenHdrRepair {
         Map<String,String> expected=new TreeMap<>();for(String method:pins.keySet())expected.put(method,pins.getString(method));
         if(native423){
             // c00dd209 retains the reviewed e0bbea19 TextureDraw methods at the HDR boundary.
-            String releaseKey=NativeSource.BUILD_423_COMPOSITE_COMMIT.equals(commit)
+            String releaseKey=NativeSource.hasCompositeRepairs(commit)
                 ?NativeSource.BUILD_423_CONDITIONS_COMMIT:commit;
             JSONObject release=Pins.PROFILES.optJSONObject(releaseKey);
             JSONObject changes=release==null?null:release.optJSONObject(owner);

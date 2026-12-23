@@ -108,7 +108,7 @@ public final class VisualExclusions {
     }
     public static void prepareMedia(Payload payload, Path cache) throws IOException {
         boolean lighting=NativeSource.retainLighting(payload);
-        boolean agentConditions=NativeSource.hasAgentConditions(payload);
+        boolean agentConditions=NativeSource.hasAgentConditions(payload)&&!payload.fasterConditionsAvailable();
         if(lighting&&!agentConditions)return;
         if(!lighting)payload.media.entrySet().removeIf(entry -> excludedMedia(entry.getKey()));
         String key = "media/lua/client/pzopt/pzopt_optimizations_options.lua";

@@ -41,13 +41,34 @@ public final class SnowTrackTint {
             var water = square.getWater();
             if (water != null && water.isValid()) return material;
             if (NativeAccess.GRID == null) return material;
-            Object grid = snowGrid(FBORenderSnow.getInstance(), chunk, IsoPlayer.getPlayerIndex());
-            if (grid != null) {
-                int x = square.getX() - (int) NativeAccess.X.get(grid);
-                int y = square.getY() - (int) NativeAccess.Y.get(grid);
-                if (hasSnow(((Texture[][][]) NativeAccess.TEXTURES.get(grid))[x][y])) return SNOW;
-            }
+            var tiles = snowTiles(FBORenderSnow.getInstance(), chunk, IsoPlayer.getPlayerIndex());
+            if (tiles != null && hasSnow(tiles, square.getX() - chunk.wx * WIDTH, square.getY() - chunk.wy * WIDTH))
+                return SNOW;
             return material;
+        } catch (Throwable error) {
+            throw failed(error);
+        }
+    }
+
+    // Called at the two cell.w writes in the stamp and decay queues, after
+    // eligibility filtering. Never change the cached dry surface used by the draw.
+    public static int stampMaterial(int word, int x, int y) {
+        int base = word >>> 24;
+        if (base < GRASS || base >= SNOW || NativeAccess.GRID == null) return word;
+        IsoCell cell = snowyCell();
+        if (cell == null) return word;
+        IsoChunk chunk = cell.getChunk(x >> 3, y >> 3);
+        if (chunk == null) return word;
+        try {
+            Object grid = NativeAccess.GRID.invokeExact(FBORenderSnow.getInstance(), IsoPlayer.getPlayerIndex(), chunk, 0);
+            Texture[][][] tiles = tilesForChunk(grid, x >> 3, y >> 3);
+            int i = (x & 7) + 1, j = (y & 7) + 1;
+            if (tiles == null) return word;
+            Texture[] layers = tiles[i][j];
+            if (layers[0] == null && layers[1] == null) return word;
+            if (layers[0] != null && ((byte[][][]) NativeAccess.TYPES.get(grid))[i][j][0] == 0)
+                return (SNOW << 24) | (word & 65535);
+            return SnowTrackStamp.encode(word, layers);
         } catch (Throwable error) {
             throw failed(error);
         }
@@ -85,10 +106,18 @@ public final class SnowTrackTint {
     }
 
     public static byte[] renderSurfaces(int wx, int wy, long now) {
+        return renderMaterials(wx, wy, now, Tracks.SURFACES);
+    }
+
+    public static byte[] renderBakeSurfaces(int wx, int wy, long now) {
+        return renderMaterials(wx, wy, now, BakeSurfaces.NATIVE);
+    }
+
+    private static byte[] renderMaterials(int wx, int wy, long now, MethodHandle surfaces) {
         ColourPass colour = COLOUR_PASS.get();
         if (colour != null && colour.wx == wx && colour.wy == wy) return colour.materials;
         try {
-            byte[] original = (byte[]) Tracks.SURFACES.invokeExact(wx, wy, now);
+            byte[] original = (byte[]) surfaces.invokeExact(wx, wy, now);
             IsoCell cell = snowyCell();
             if (cell == null || NativeAccess.GRID == null || (int) Tracks.DEBUG_VIEW.get() != 0) return original;
             IsoChunk chunk = cell.getChunk(wx, wy);
@@ -104,31 +133,99 @@ public final class SnowTrackTint {
         return original || snowyCell() != null && NativeAccess.GRID != null;
     }
 
+    // Called after PZO packs the eight material rows, before queuing the draw.
+    public static void maskSnow(int[] packet, int wx, int wy) {
+        IsoCell cell = IsoWorld.instance == null ? null : IsoWorld.instance.getCell();
+        if (cell != null) maskSnow(packet, cell.getChunk(wx, wy));
+    }
+
+    public static void maskSnow(int[] packet, IsoChunk chunk) {
+        if (chunk == null || (int) Tracks.DEBUG_VIEW.get() != 0) return;
+        maskSnowLayers(packet, chunk);
+        GroundTrackEdges.apply(packet, chunk);
+    }
+
+    static int naturalMaterial(zombie.iso.sprite.IsoSprite sprite) {
+        try {
+            int flags = (int) Tracks.SPRITE.invokeExact(sprite);
+            return (int) Tracks.FROM.invokeExact(flags, (IsoGridSquare) null);
+        } catch (Throwable error) {
+            throw failed(error);
+        }
+    }
+
+    private static void maskSnowLayers(int[] packet, IsoChunk chunk) {
+        if (snowyCell() == null || NativeAccess.GRID == null) return;
+        try {
+            Object grid = NativeAccess.GRID.invokeExact(FBORenderSnow.getInstance(), IsoCamera.frameState.playerIndex, chunk, 0);
+            Texture[][][] tiles = tilesForChunk(grid, chunk.wx, chunk.wy);
+            if (tiles == null) return;
+            byte[][][] types = (byte[][][]) NativeAccess.TYPES.get(grid);
+            for (int y = 0; y < WIDTH; y++) {
+                int row = packet[y];
+                for (int x = 0; x < WIDTH; x++, row >>>= 4) {
+                    int material = row & 15;
+                    // The separate grass colour pass runs below the snow. Mask only the
+                    // later relief pass and the ordinary track-bearing surfaces.
+                    if (material != GRASS_RELIEF && (material < GRASS || material > SNOW)) continue;
+                    Texture[] layers = tiles[x + 1][y + 1];
+                    if (layers[0] != null && types[x + 1][y + 1][0] == 0) {
+                        if (material != SNOW) {
+                            int shift = x * 4;
+                            packet[y] = (packet[y] & ~(15 << shift)) | (SNOW << shift);
+                        }
+                        continue;
+                    }
+                    if (material == SNOW) {
+                        // A cached snow decision can outlive full coverage during a thaw.
+                        IsoGridSquare square = chunk.getGridSquare(x, y, 0);
+                        if (square == null) continue;
+                        material = (int) Tracks.MATERIAL.invokeExact(square, false);
+                    } else if (layers[0] == null && layers[1] == null) continue;
+                    SnowTrackMask.tile(packet, x, y, layers, material);
+                }
+            }
+        } catch (Throwable error) {
+            throw failed(error);
+        }
+    }
+
     private static IsoCell snowyCell() {
         IsoCell cell = IsoWorld.instance == null ? null : IsoWorld.instance.getCell();
         return cell != null && cell.getSnowTarget() > 0 && DebugOptions.instance.weather.snow.getValue() ? cell : null;
     }
 
-    private static Object snowGrid(FBORenderSnow snow, IsoChunk chunk, int player) throws Throwable {
+    private static Texture[][][] snowTiles(FBORenderSnow snow, IsoChunk chunk, int player) throws Throwable {
         Object grid = NativeAccess.GRID.invokeExact(snow, player, chunk, 0);
-        return grid != null && (int) NativeAccess.FRACTION.get(grid) > 0 ? grid : null;
+        return tilesForChunk(grid, chunk.wx, chunk.wy);
     }
 
-    private static boolean hasSnow(Texture[] layers) {
-        for (Texture texture : layers) if (texture != null) return true;
+    // GroundState can process a loaded chunk before RenderSnow refreshes the reused
+    // level's grid. Native updateSnow places its origin one tile outside this chunk.
+    static Texture[][][] tilesForChunk(Object grid, int wx, int wy) {
+        if (grid == null || (int) NativeAccess.FRACTION.get(grid) <= 0
+            || (int) NativeAccess.X.get(grid) != wx * WIDTH - 1
+            || (int) NativeAccess.Y.get(grid) != wy * WIDTH - 1) return null;
+        return (Texture[][][]) NativeAccess.TEXTURES.get(grid);
+    }
+
+    static boolean hasSnow(Texture[][][] tiles, int x, int y) {
+        // Exclude the neighbour border even when stale coordinates still fit the array.
+        if (x < 0 || x >= WIDTH || y < 0 || y >= WIDTH) return false;
+        for (Texture texture : tiles[x + 1][y + 1]) if (texture != null) return true;
         return false;
     }
 
     private static long coverage(FBORenderSnow snow, IsoChunk chunk, int player) throws Throwable {
-        Object grid = snowGrid(snow, chunk, player);
-        if (grid == null) return 0;
-        var tiles = (Texture[][][]) NativeAccess.TEXTURES.get(grid);
-        int startX = chunk.wx * WIDTH - (int) NativeAccess.X.get(grid);
-        int startY = chunk.wy * WIDTH - (int) NativeAccess.Y.get(grid);
+        return coverage(snowTiles(snow, chunk, player));
+    }
+
+    static long coverage(Texture[][][] tiles) {
+        if (tiles == null) return 0;
         long mask = 0;
         for (int x = 0; x < WIDTH; x++) {
             for (int y = 0; y < WIDTH; y++) {
-                if (hasSnow(tiles[startX + x][startY + y])) mask |= 1L << (x + y * WIDTH);
+                if (hasSnow(tiles, x, y)) mask |= 1L << (x + y * WIDTH);
             }
         }
         return mask;
@@ -178,7 +275,7 @@ public final class SnowTrackTint {
         return replace(source, "m == 0 || m > 5 ||", "m == 0 || (m > 5 && m != 9) ||");
     }
 
-    private static String replace(String source, String target, String replacement) {
+    static String replace(String source, String target, String replacement) {
         int first = source.indexOf(target);
         if (first < 0 || first != source.lastIndexOf(target)) throw new IllegalStateException("Unverified ground-track shader expression: " + target);
         return source.replace(target, replacement);
@@ -192,7 +289,7 @@ public final class SnowTrackTint {
     private record ColourPass(int wx, int wy, byte[] materials) { }
 
     private static final class Tracks {
-        static final MethodHandle ON, LOOK, LIVE, SURFACES, BAKE, MATERIAL;
+        static final MethodHandle ON, LOOK, LIVE, SURFACES, BAKE, MATERIAL, SPRITE, FROM;
         static final VarHandle DEBUG_VIEW;
         static {
             try {
@@ -202,6 +299,8 @@ public final class SnowTrackTint {
                 Class<?> state = Class.forName("pzopt.GroundState", false, loader);
                 Class<?> tiles = Class.forName("pzopt.GroundTiles", false, loader);
                 MATERIAL = lookup.findStatic(tiles, "surface", MethodType.methodType(int.class, IsoGridSquare.class, boolean.class));
+                SPRITE = lookup.findStatic(tiles, "of", MethodType.methodType(int.class, zombie.iso.sprite.IsoSprite.class));
+                FROM = lookup.findStatic(tiles, "surfaceFrom", MethodType.methodType(int.class, int.class, IsoGridSquare.class));
                 var trackLookup = MethodHandles.privateLookupIn(tracks, lookup);
                 ON = trackLookup.findStatic(tracks, "on", MethodType.methodType(boolean.class));
                 LOOK = trackLookup.findStatic(tracks, "look", MethodType.methodType(String.class));
@@ -216,12 +315,26 @@ public final class SnowTrackTint {
         }
     }
 
+    private static final class BakeSurfaces {
+        static final MethodHandle NATIVE = find();
+
+        private static MethodHandle find() {
+            try {
+                var state = Class.forName("pzopt.GroundState", false, SnowTrackTint.class.getClassLoader());
+                return MethodHandles.privateLookupIn(state, MethodHandles.lookup()).findStatic(state, "surfacesAtBake",
+                    MethodType.methodType(byte[].class, int.class, int.class, long.class));
+            } catch (ReflectiveOperationException error) {
+                throw new ExceptionInInitializerError(error);
+            }
+        }
+    }
+
     private static final class NativeAccess {
         static final MethodHandle UPDATE, GRID;
-        static final VarHandle X, Y, FRACTION, TEXTURES;
+        static final VarHandle X, Y, FRACTION, TEXTURES, TYPES;
         static {
             MethodHandle update = null, grid = null;
-            VarHandle x = null, y = null, fraction = null, textures = null;
+            VarHandle x = null, y = null, fraction = null, textures = null, types = null;
             try {
                 var lookup = MethodHandles.lookup();
                 Class<?> owner = FBORenderSnow.class;
@@ -233,6 +346,7 @@ public final class SnowTrackTint {
                 y = data.findVarHandle(gridType, "worldY", int.class);
                 fraction = data.findVarHandle(gridType, "frac", int.class);
                 textures = data.findVarHandle(gridType, "grid", Texture[][][].class);
+                types = data.findVarHandle(gridType, "gridType", byte[][][].class);
                 grid = snow.findVirtual(owner, "getChunkSnowGrid", MethodType.methodType(gridType, int.class, IsoChunk.class, int.class))
                     .asType(MethodType.methodType(Object.class, FBORenderSnow.class, int.class, IsoChunk.class, int.class));
             } catch (ReflectiveOperationException error) {
@@ -244,6 +358,7 @@ public final class SnowTrackTint {
             Y = y;
             FRACTION = fraction;
             TEXTURES = textures;
+            TYPES = types;
         }
     }
 }

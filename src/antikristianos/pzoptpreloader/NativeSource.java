@@ -15,7 +15,7 @@ public final class NativeSource {
     public static final String BUILD_423_LIGHTING_COMMIT="05e195ed";
     public static final String BUILD_423_WINDOWS_COMMIT="60782574", BUILD_423_OCCUPANTS_COMMIT="b0c5f043";
     public static final String BUILD_423_CONDITIONS_COMMIT="e0bbea19";
-    public static final String BUILD_423_COMPOSITE_COMMIT="c00dd209";
+    public static final String BUILD_423_COMPOSITE_COMMIT="c00dd209", BUILD_423_BRANCH_COMMIT="b111dddc", BUILD_423_HAIR_COMMIT="be12b170";
     private static final ThreadLocal<Boolean> REPAIR=ThreadLocal.withInitial(()->false);
     private record Context(Payload payload){ }
     private static final ThreadLocal<ArrayDeque<Context>> CONTEXT=ThreadLocal.withInitial(ArrayDeque::new);
@@ -45,7 +45,7 @@ public final class NativeSource {
     }
     private static boolean is423Profile(String key){
         return BUILD_423_COMMIT.equals(key)||BUILD_423_UPDATE_COMMIT.equals(key)||BUILD_423_LIGHTING_COMMIT.equals(key)
-            ||BUILD_423_WINDOWS_COMMIT.equals(key)||BUILD_423_OCCUPANTS_COMMIT.equals(key)||BUILD_423_CONDITIONS_COMMIT.equals(key)||BUILD_423_COMPOSITE_COMMIT.equals(key);
+            ||BUILD_423_WINDOWS_COMMIT.equals(key)||BUILD_423_OCCUPANTS_COMMIT.equals(key)||BUILD_423_CONDITIONS_COMMIT.equals(key)||hasCompositeRepairs(key);
     }
     static boolean reviewedCommit(String commit,String revision){
         String key=profileKey(commit);
@@ -69,7 +69,7 @@ public final class NativeSource {
             if(values!=null)for(Object value:values)if(hash.equals(value))return true;return false;
         }catch(IOException error){throw new IllegalStateException(error);}
     }
-    private static JSONObject profile(Payload p)throws IOException {
+    static JSONObject profile(Payload p)throws IOException {
         String key=sourceCommit(p);if(key==null)throw new IOException("Unknown native source profile");
         return profile(key);
     }
@@ -114,9 +114,17 @@ public final class NativeSource {
         Context context=CONTEXT.get().peek();
         return context!=null&&builtFor423(context.payload());
     }
+    public static boolean hasBranchRepairs(String commit) {
+        return BUILD_423_BRANCH_COMMIT.equals(commit) || BUILD_423_HAIR_COMMIT.equals(commit);
+    }
+
+    public static boolean hasCompositeRepairs(String commit) {
+        return BUILD_423_COMPOSITE_COMMIT.equals(commit) || hasBranchRepairs(commit);
+    }
+
     public static boolean hasAgentConditions(Payload payload) {
         String commit=sourceCommit(payload);
-        return BUILD_423_CONDITIONS_COMMIT.equals(commit)||BUILD_423_COMPOSITE_COMMIT.equals(commit);
+        return BUILD_423_CONDITIONS_COMMIT.equals(commit)||hasCompositeRepairs(commit);
     }
     static boolean build423ConditionsRepair(){
         Context context=CONTEXT.get().peek();

@@ -16,9 +16,9 @@ public final class Installer {
     private static final String RELEASES_URL = "https://github.com/xD3I/PZ_Optimization/releases";
     private static final Set<String> DOWNLOAD_HOSTS = Set.of("github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com");
     // Update these pins only after validating the exact original archive with the corresponding source profile.
-    private static final Release NATIVE_423 = pinnedRelease(NativeSource.BUILD_423_REVISION, NativeSource.BUILD_423_COMPOSITE_COMMIT,
-        "b42.23.0-20261221-1630-c00dd209", 39_773_359,
-        "dba336bb95beccea2bf67bc03518069c63ea6e6612c41a687bd520277a6a5c93", "2026-12-21T16:30:27Z");
+    private static final Release NATIVE_423 = pinnedRelease(NativeSource.BUILD_423_REVISION, NativeSource.BUILD_423_HAIR_COMMIT,
+        "b42.23.0-20261223-1406-be12b170", 46_049_096,
+        "d6b77a3db48aa4adbf54983371b17935c2a8ff0d47032746e96d0ebc885fe8e3", "2026-12-23T14:07:05Z");
     private static final Release PORT_423 = pinnedRelease(NativeSource.REVISION, NativeSource.LATEST_COMMIT,
         "b42.22.2-20261128-1554-52286a9f", 35_604_541,
         "78127e329d0015213c397ef604e4d87ecc16fca2519da90ebc71b3c493890f00", "2026-11-28T15:54:53Z");
