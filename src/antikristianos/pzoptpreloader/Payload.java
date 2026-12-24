@@ -78,6 +78,7 @@ public final class Payload {
             EarlyClassAdapter.retainLoadedLuaConversion(definitions,loaded);
             EarlyClassAdapter.omitLoadedCoreAgentDonor(definitions,loaded);
         }
+        if (!server && ModelLifetimeRepair.applies(this)) ModelLifetimeRepair.prepare(definitions);
         EarlyClassAdapter adapter=EarlyClassAdapter.prepare(definitions,loaded);
         if(NativeSource.is(this))omitted=NativeSource.omitVanilla(definitions);
         try (JarFile game=new JarFile(Compatibility.gameJar().toFile())) { ClassReferences.verify(definitions,game); }
@@ -149,6 +150,7 @@ public final class Payload {
 
     public boolean selected(String name, boolean server) {
         if (conditions != null && conditions.targets().contains(name)) return true;
+        if (!server && ModelLifetimeRepair.DATA.equals(name) && ModelLifetimeRepair.applies(this)) return true;
         if(omitted.contains(name))return false;
         if(!server&&shoreLighting&&StartupScreens.nativeLogo(name))return false;
         if(!server&&manualAdpPhysics()&&name.equals(ManualAdpCompatibility.SIMULATION))return false;
