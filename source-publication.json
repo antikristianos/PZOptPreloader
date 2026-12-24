@@ -3,16 +3,16 @@
   "Project": "PZOptPreloader",
   "Repository": "antikristianos/PZOptPreloader",
   "Branch": "main",
-  "Tag": "v1.20",
-  "ModVersion": "1.20",
+  "Tag": "v1.21",
+  "ModVersion": "1.21",
   "CollectionVersion": null,
   "WorkshopId": 3818209799,
   "WorkshopUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3818209799",
-  "UploadManifestSha256": "F10CBE815D5DC6613E49E7D9C6447ADBBDFDEBDB75FC54763C663A7AB0949E95",
+  "UploadManifestSha256": "4E9AABDDCA5F2CD5EAEE69AF89D37A7D17397DD288A095440EF29210F7F56D6D",
   "Artifact": {
     "Path": "mods/PZOptPreloader/42.23/media/java/PZOptPreloader.jar",
-    "Size": 8008542,
-    "Sha256": "F878118AFB24E1EA30C5CB13C853D1C34422984E6A08DE56323FE0264AE32DF9"
+    "Size": 8013710,
+    "Sha256": "FC52ADC7E85C05D3E9397A13EA94F22614CF24E7D55FAB570B64CBD476313A55"
   },
   "AdditionalArtifacts": [],
   "Sources": [
@@ -24,17 +24,17 @@
     {
       "Path": "MANIFEST.MF",
       "Size": 116,
-      "Sha256": "2695BBA257F0BB0AAE64ACE28F425C8459990995FDCDE860AED312697C6A186E"
+      "Sha256": "C65EA32CD4BA7FF9ACE683614C13850163B344B4411BD4345B5493359A669596"
     },
     {
       "Path": "README.md",
       "Size": 1644,
-      "Sha256": "A670A6A792736DB82A6E1459CE44C067C8E2438D9B05AB36117542C650D87C12"
+      "Sha256": "67CECFF98783672869A26733E218E5D87466BC1105EF61854433828096E30C29"
     },
     {
       "Path": "build.json",
-      "Size": 136658,
-      "Sha256": "CC6D092EDE624841F464005CDFA71C538B45A3FCBDECCDBCEB44BA6A85F3D206"
+      "Size": 137249,
+      "Sha256": "0AB5CED03CE36E1DFB3B6EB787905F0921A510DC12834722EE0C622940EFF359"
     },
     {
       "Path": "build.ps1",
@@ -199,7 +199,7 @@
     {
       "Path": "runtime/42.23/mod.info",
       "Size": 617,
-      "Sha256": "43DCC22033BEE400E3A30846664124E73D53724D125F76562D818934717F3E31"
+      "Sha256": "274A7971B04AE1293D2F8C2B18B75BA2E8AB3486A91AABCB88D53581BA7FB072"
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/AotBridge.java",
@@ -245,6 +245,11 @@
       "Path": "src/antikristianos/pzoptpreloader/ClassReferences.java",
       "Size": 6320,
       "Sha256": "E4A89F7EA1709D22BD2B9FEC23664D97CEB76573BF6CEF598872CB452AC41A4A"
+    },
+    {
+      "Path": "src/antikristianos/pzoptpreloader/ClientResourceRepair.java",
+      "Size": 4015,
+      "Sha256": "F7DAFD3F18A984F05F991121F669853DD7B37A1ECAEB6ED534299C4E45736D12"
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/ClientRestart.java",
@@ -383,8 +388,8 @@
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/NativeVehicleCharactersRepair.java",
-      "Size": 13158,
-      "Sha256": "9689C3AD1016AC6B6765EF1B7AAB1F2AC65D739FA22493CC5F55299D5A513A70"
+      "Size": 14592,
+      "Sha256": "1496070A89C8DE0F3048F44D9CA40EA5896283B305F9F93312352B4810ADC307"
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/NativeVehicleReflections.java",
@@ -393,8 +398,8 @@
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/NativeVehicleSurfaces.java",
-      "Size": 7050,
-      "Sha256": "84FF5E5FBA973936D33CEFF82010C365B37B643E983083A706457641E8E286E7"
+      "Size": 7520,
+      "Sha256": "3EA8F43A79919DE458B60CAB934EA1E19A37733C9CEA43A0AA6A317C9FE1EA00"
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/OffscreenReflectionAccess.java",
@@ -463,8 +468,8 @@
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/Payload.java",
-      "Size": 26026,
-      "Sha256": "B9422B764B879BC41596F5C513625CB8A60CEEEE05368C8655A62C88E77FC60C"
+      "Size": 25838,
+      "Sha256": "377E498A8FDB21178B35AB118FB366624D3853F933AB803B91A1257C68893F2F"
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/PayloadFile.java",
@@ -588,8 +593,8 @@
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/SeatedIsoDepth.java",
-      "Size": 4298,
-      "Sha256": "E7D62B6CF8366A50DF346CD094E43DF0534A49F25DEAB967AA8E19F06C690C70"
+      "Size": 5129,
+      "Sha256": "E3D44A3D62AA5018771649E15E4CC17690844FB448AB1B60E72E0C45ADBCCFD6"
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/SeatedIsoDepthRepair.java",

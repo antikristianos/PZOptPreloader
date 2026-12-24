@@ -19,7 +19,7 @@ public final class NativeVehicleCharactersRepair {
             "compiles(ILjava/lang/String;Ljava/lang/String;)Z","7a2e9c995eece69d8c9b2cdccf4b65458b68b5e8339b3054f25c449112faf5e0",
             "drawUniforms(Lzombie/core/skinnedmodel/shader/Shader;Lzombie/core/skinnedmodel/model/ModelSlotRenderData;Lzombie/core/skinnedmodel/model/ModelInstanceRenderData;Lzombie/core/skinnedmodel/model/VehicleModelInstance;FFFFFF)V","92e25aa7f4276d4cc755d59dbe6fa7abeb3d3053ff918800991221cbe3466bcc"));
     private NativeVehicleCharactersRepair(){ }
-    public static byte[] patch(String name,byte[] bytes)throws IOException {
+    public static byte[] patch(String name,byte[] bytes,boolean guardReady)throws IOException {
         Map<String,String> pins=PINS.get(name);if(pins==null)return bytes;
         ClassReader reader=new ClassReader(bytes);if(!name.equals(reader.getClassName()))throw new IOException("Native character material identity differs");
         var methods=Compatibility.methods(bytes);
@@ -29,7 +29,7 @@ public final class NativeVehicleCharactersRepair {
                 throw new IOException("Unreviewed native character material boundary: "+name+"."+pin.getKey()+" actual="+actual);
         }
         if(name.equals(MODEL))return model(reader);
-        if(name.equals(SLOT))return snapshot(reader);
+        if(name.equals(SLOT))return snapshot(reader,guardReady);
         int[] sites={0,0,0};ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
             @Override public MethodVisitor visitMethod(int a,String n,String d,String s,String[] e) {
@@ -107,18 +107,35 @@ public final class NativeVehicleCharactersRepair {
         },0);
         if(sites[0]!=2||sites[1]!=1||sites[2]!=1)throw new IOException("Native surface draw boundaries differ");return writer.toByteArray();
     }
-    private static byte[] snapshot(ClassReader reader)throws IOException{
-        int[] sites={0};ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
+    private static byte[] snapshot(ClassReader reader,boolean guardReady)throws IOException{
+        int[] sites={0,0};ClassWriter writer=new ClassWriter(reader,ClassWriter.COMPUTE_MAXS);
         reader.accept(new ClassVisitor(Opcodes.ASM9,writer){
             @Override public MethodVisitor visitMethod(int access,String name,String desc,String signature,String[] errors){
                 MethodVisitor out=super.visitMethod(access,name,desc,signature,errors);if(!PINS.get(SLOT).containsKey(name+desc))return out;
                 return new MethodVisitor(Opcodes.ASM9,out){
+                    private boolean readyList;
+                    @Override public void visitMethodInsn(int op,String owner,String method,String descriptor,boolean itf){
+                        if(guardReady&&readyList&&op==Opcodes.INVOKEVIRTUAL&&owner.equals("java/util/ArrayList")
+                                &&method.equals("size")&&descriptor.equals("()I")){
+                            // Pinned be12b170 loop header has [index, readyList] and index in local 6.
+                            // Advance before the bounds check and pool allocation. Retain the native loop frames.
+                            sites[1]++;
+                            super.visitInsn(Opcodes.DUP_X1);
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC,SURFACES,"nextReadyModel","(ILjava/util/ArrayList;)I",false);
+                            super.visitInsn(Opcodes.DUP);
+                            super.visitVarInsn(Opcodes.ISTORE,6);
+                            super.visitInsn(Opcodes.SWAP);
+                        }
+                        readyList=op==Opcodes.INVOKEVIRTUAL&&owner.equals("zombie/characters/IsoGameCharacter")
+                            &&method.equals("getReadyModelData")&&descriptor.equals("()Ljava/util/ArrayList;");
+                        super.visitMethodInsn(op,owner,method,descriptor,itf);
+                    }
                     @Override public void visitInsn(int opcode){
                         if(opcode==Opcodes.RETURN){sites[0]++;super.visitVarInsn(Opcodes.ALOAD,0);super.visitVarInsn(Opcodes.ALOAD,1);super.visitMethodInsn(Opcodes.INVOKESTATIC,OCC,"impostor","()Z",false);super.visitInsn(Opcodes.ACONST_NULL);super.visitMethodInsn(Opcodes.INVOKESTATIC,OCC,"showStock","(Lzombie/characters/IsoGameCharacter;)Z",false);super.visitInsn(Opcodes.IOR);super.visitMethodInsn(Opcodes.INVOKESTATIC,SURFACES,"snapshot","(Lzombie/core/skinnedmodel/model/ModelSlotRenderData;Lzombie/core/skinnedmodel/ModelManager$ModelSlot;Z)V",false);}
                         super.visitInsn(opcode);
                     }
                 };
             }
-        },0);if(sites[0]<1)throw new IOException("Native actor snapshot boundary differs");return writer.toByteArray();
+        },0);if(sites[0]<1||sites[1]!=(guardReady?1:0))throw new IOException("Native actor snapshot boundary differs");return writer.toByteArray();
     }
 }

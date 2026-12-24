@@ -31,6 +31,15 @@ public final class NativeVehicleSurfaces {
     }
     private record Uniforms(int program,int ready,int classes) { }
     private NativeVehicleSurfaces(){ }
+    // A hand-model swap can leave a released instance in the previous character snapshot.
+    // Keep ownership with the character. Only this render pass advances past empty entries.
+    public static int nextReadyModel(int index,java.util.ArrayList<ModelInstance> ready){
+        for(int size=ready.size();index<size;index++){
+            ModelInstance entry=ready.get(index);
+            if(entry!=null&&entry.model!=null)break;
+        }
+        return index;
+    }
     public static void snapshot(ModelSlotRenderData data,ModelManager.ModelSlot source,boolean ordinary){
         if(ordinary&&source!=null&&source.character!=null&&NativeVehicleCharacters.vehicle(source.character.getVehicle()))nativeActors.put(data,Boolean.TRUE);
         else nativeActors.remove(data);

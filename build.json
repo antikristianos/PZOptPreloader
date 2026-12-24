@@ -131,6 +131,21 @@
       "Sha256": "330FD6970430FE21C5F94CA38F13E16164FBE738936D075995C8C9ABBD970F78"
     },
     {
+      "Path": "antikristianos/pzoptpreloader/ClientResourceRepair$1$1.class",
+      "Size": 1804,
+      "Sha256": "84BCD9AEA601085EBE857E0945CE94E8032840ECF203E12442FD386CE6CF46B1"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/ClientResourceRepair$1.class",
+      "Size": 1717,
+      "Sha256": "7D8050937705EFB8EDDAF1BD12064E81F165661C03E998821A4AECD3F56BA332"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/ClientResourceRepair.class",
+      "Size": 3510,
+      "Sha256": "ECB1058125424A7D95AF63FCA4CC46F4D3E3F2340D5BE0033BD1BBC5C985C2F4"
+    },
+    {
       "Path": "antikristianos/pzoptpreloader/ClientRestart.class",
       "Size": 9197,
       "Sha256": "4C0F34D210DC68D8811FA2E89FF5140C187A25F3C0B6036192502B4894165622"
@@ -592,8 +607,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeVehicleCharactersRepair$1.class",
-      "Size": 1823,
-      "Sha256": "6E64D2F4D724EB39D4A74840A2FC7B47DB19981D3C546126EF00E6599A288884"
+      "Size": 1824,
+      "Sha256": "10B1AF5AF805DAF81F29AC2E49762E583FA63593DC055697DCC5C5ECE9A73069"
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeVehicleCharactersRepair$2$1.class",
@@ -612,18 +627,18 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeVehicleCharactersRepair$3$1.class",
-      "Size": 1607,
-      "Sha256": "58BC3AA184479DCBED8479D2F47E5D6486EAB7057F9957951583C10E2C6DE5D8"
+      "Size": 2216,
+      "Sha256": "BFD377874FC0C15D91A05868A7E2A31AE683472CCB0A69BCB10795B6E92103CD"
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeVehicleCharactersRepair$3.class",
-      "Size": 1815,
-      "Sha256": "65A5D4382BD4C702090B2C7EFA264C5A687ABA64CADD9475EF54287CDF3BFB36"
+      "Size": 1867,
+      "Sha256": "52D8A3BEC0E850F4C1E4FA168703CEC3D2D5CB61E093AF3DF2EAD9D7BDD7AD72"
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeVehicleCharactersRepair.class",
-      "Size": 6494,
-      "Sha256": "8C01E3FD1E596118680A189C8DD718DA6BB97DC4574B308EF9D93F51A8BB027F"
+      "Size": 6646,
+      "Sha256": "DCF0786B29E309578C83500FC928299BC103940892B47788851730E9EDAAEAB0"
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeVehicleReflections$NativeFlag.class",
@@ -647,8 +662,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeVehicleSurfaces.class",
-      "Size": 10874,
-      "Sha256": "ED3FC3DE6908CFA237BA6A685959A81893F5F02310CDC6D8383621A3FB41D6E9"
+      "Size": 11249,
+      "Sha256": "FE0B034016ADD2C30C1326EB9446BAFFC95D4934026451021F18C8D0016D7003"
     },
     {
       "Path": "antikristianos/pzoptpreloader/OffscreenReflectionAccess$Holder.class",
@@ -883,12 +898,12 @@
     {
       "Path": "antikristianos/pzoptpreloader/Payload$SourceUnavailable.class",
       "Size": 642,
-      "Sha256": "81185F5F420D6B9A1FF45D05B83AA2B941162DD671F106D774064E11E5C7D1B1"
+      "Sha256": "8F1C99E66E5F12CFC2240C29FE054301D5C69284F509F837D3A287478EBA98F0"
     },
     {
       "Path": "antikristianos/pzoptpreloader/Payload.class",
-      "Size": 29950,
-      "Sha256": "C7C2E46B3C51AF33E96E10C7FCA7BABD59667FED4D071602D61FA1318D0FCC31"
+      "Size": 30066,
+      "Sha256": "4D6A14F8F870A79A6A744952B86684D5CE8B4FBE45E105536882312058C12A02"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PayloadFile.class",
@@ -1263,12 +1278,12 @@
     {
       "Path": "antikristianos/pzoptpreloader/SeatedIsoDepth$State.class",
       "Size": 599,
-      "Sha256": "3AC1B680792753C9CC6835B17942286406DD73D5CC14B4AA60CA536970C3167F"
+      "Sha256": "9DDF81BDEED705B47BCFBC1D37F5EADD7A475203DFEA68AA1FC76B70BDF618AF"
     },
     {
       "Path": "antikristianos/pzoptpreloader/SeatedIsoDepth.class",
-      "Size": 4271,
-      "Sha256": "98D5FD8AD343225715EE31026D92B102412C65BE578119685BC90CE77B7542FE"
+      "Size": 5513,
+      "Sha256": "8FD86898A0EA67FA1D2F8E12E003D98CF0DF33181DEEBEF1D4F2ED8C4D9F6EDE"
     },
     {
       "Path": "antikristianos/pzoptpreloader/SeatedIsoDepthRepair$1$1.class",
