@@ -3,16 +3,16 @@
   "Project": "PZOptPreloader",
   "Repository": "antikristianos/PZOptPreloader",
   "Branch": "main",
-  "Tag": "v1.21",
-  "ModVersion": "1.21",
+  "Tag": "v1.22",
+  "ModVersion": "1.22",
   "CollectionVersion": null,
   "WorkshopId": 3818209799,
   "WorkshopUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3818209799",
-  "UploadManifestSha256": "4E9AABDDCA5F2CD5EAEE69AF89D37A7D17397DD288A095440EF29210F7F56D6D",
+  "UploadManifestSha256": "2DC31E1994F5D386702ED61E8E2C93C863F177B1C4C4C9B0E9FCC8AE23F9FA04",
   "Artifact": {
     "Path": "mods/PZOptPreloader/42.23/media/java/PZOptPreloader.jar",
-    "Size": 8013710,
-    "Sha256": "FC52ADC7E85C05D3E9397A13EA94F22614CF24E7D55FAB570B64CBD476313A55"
+    "Size": 8020299,
+    "Sha256": "5D7CC8756293F90C1AA725C330D976938690D7B1E729C66FF1F4F2EC6FBD26C4"
   },
   "AdditionalArtifacts": [],
   "Sources": [
@@ -24,17 +24,17 @@
     {
       "Path": "MANIFEST.MF",
       "Size": 116,
-      "Sha256": "C65EA32CD4BA7FF9ACE683614C13850163B344B4411BD4345B5493359A669596"
+      "Sha256": "146830D9B34E5384C50B4A1055EE82E7F7160427890EA2D1387854F231330EF1"
     },
     {
       "Path": "README.md",
       "Size": 1644,
-      "Sha256": "67CECFF98783672869A26733E218E5D87466BC1105EF61854433828096E30C29"
+      "Sha256": "E3E95198995E0F7BA5D2C4FD82ED0336F9091F3A37FE67E0B957D2BC334D92BB"
     },
     {
       "Path": "build.json",
-      "Size": 137249,
-      "Sha256": "0AB5CED03CE36E1DFB3B6EB787905F0921A510DC12834722EE0C622940EFF359"
+      "Size": 137840,
+      "Sha256": "19B1305683DF5C4D209BA7D35CCB77D5C1D19D53742A4A02FBFA050A0E097067"
     },
     {
       "Path": "build.ps1",
@@ -199,7 +199,7 @@
     {
       "Path": "runtime/42.23/mod.info",
       "Size": 617,
-      "Sha256": "274A7971B04AE1293D2F8C2B18B75BA2E8AB3486A91AABCB88D53581BA7FB072"
+      "Sha256": "831CF1FF6FD0A6814E85465B7CBD29D6E1DBE3BF332A58FF0965DA91B582FCF2"
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/AotBridge.java",
@@ -278,8 +278,8 @@
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/FasterConditions.java",
-      "Size": 10083,
-      "Sha256": "A3483505557D7F8649189746BD98B23BE109624CB3A1A6DA5B87F68EE0B4E3B6"
+      "Size": 10313,
+      "Sha256": "B5AA1A37DF442E796022F1F79F4C6ABAA202B02EDC54789E8D1991C028762D5C"
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/FogDepthCopyRepair.java",
@@ -370,6 +370,11 @@
       "Path": "src/antikristianos/pzoptpreloader/ManualAdpCompatibility.java",
       "Size": 16033,
       "Sha256": "843BAFAE316A3D41293C5EA5D07C529D6EB17651A15E2C63EED3973DA13C4131"
+    },
+    {
+      "Path": "src/antikristianos/pzoptpreloader/ModelLifetimeRepair.java",
+      "Size": 9050,
+      "Sha256": "E1F6276C7F2B7E85F89C85468D553B25719A4CB4FAB2531104A27DF160E7B050"
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/NativeLibraries.java",
@@ -468,8 +473,8 @@
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/Payload.java",
-      "Size": 25838,
-      "Sha256": "377E498A8FDB21178B35AB118FB366624D3853F933AB803B91A1257C68893F2F"
+      "Size": 26050,
+      "Sha256": "633AA96478FEF601D041E7078BC4C1F90802A79FFD775D0F75127F4CC9DEA792"
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/PayloadFile.java",

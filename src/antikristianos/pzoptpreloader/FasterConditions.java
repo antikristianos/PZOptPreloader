@@ -99,6 +99,9 @@ final class FasterConditions {
                         try (var in = game.getInputStream(stock)) { prepared = in.readAllBytes(); }
                     }
                     byte[] original = payload.classes.containsKey(name) ? payload.baseClassBytes(name) : prepared;
+                    if (ModelLifetimeRepair.DATA.equals(name) && ModelLifetimeRepair.applies(payload)) {
+                        try (var in = game.getInputStream(stock)) { original = in.readAllBytes(); }
+                    }
                     byte[] rewritten = (byte[]) transform.invoke(engine, RuntimeState.class.getClassLoader(), name, prepared);
                     if (rewritten == null || Arrays.equals(rewritten, prepared)) continue;
                     if (!name.equals(new ClassReader(rewritten).getClassName()))

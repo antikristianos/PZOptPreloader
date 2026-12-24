@@ -262,8 +262,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/FasterConditions.class",
-      "Size": 13435,
-      "Sha256": "46A4B22319B5998D0B23AB6F4336E630EFC872D5B54A11914BCE4D395ECB7753"
+      "Size": 13840,
+      "Sha256": "5F69E7631F6CECC329DCA38CC1C121E0637DCC46511C0426B2F655CDDF76037C"
     },
     {
       "Path": "antikristianos/pzoptpreloader/FogDepthCopyRepair$1$1.class",
@@ -579,6 +579,21 @@
       "Path": "antikristianos/pzoptpreloader/ManualAdpCompatibility.class",
       "Size": 18847,
       "Sha256": "DA89400C56241D935C421663F46CA25B053B70C1E9FA3C69AAB0F825A0928B79"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/ModelLifetimeRepair$1.class",
+      "Size": 1952,
+      "Sha256": "D3D2D87AA4869EB09E45582A88333DD261D9F8F097316420A48DD4F1BA4D02C2"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/ModelLifetimeRepair$Locked.class",
+      "Size": 4459,
+      "Sha256": "B10A7F5C67B8479974F481520FBD141376DB01A3A209A14DB5D9659DB8655804"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/ModelLifetimeRepair.class",
+      "Size": 5555,
+      "Sha256": "60794F4EAF58E837D019E23C1454D8655086331A87CD6165F80F1F5DCD0B493E"
     },
     {
       "Path": "antikristianos/pzoptpreloader/NativeLibraries.class",
@@ -898,12 +913,12 @@
     {
       "Path": "antikristianos/pzoptpreloader/Payload$SourceUnavailable.class",
       "Size": 642,
-      "Sha256": "8F1C99E66E5F12CFC2240C29FE054301D5C69284F509F837D3A287478EBA98F0"
+      "Sha256": "C35C13D5BA5FB658485344C79EAEAB98B65FAE6873FAD4DAF0F21DE1EE356812"
     },
     {
       "Path": "antikristianos/pzoptpreloader/Payload.class",
-      "Size": 30066,
-      "Sha256": "4D6A14F8F870A79A6A744952B86684D5CE8B4FBE45E105536882312058C12A02"
+      "Size": 30245,
+      "Sha256": "7D2B76FEEB4D62411985F8C2C6F5FFBA57A00160B87129663E6AD745E8F9EA6B"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PayloadFile.class",
