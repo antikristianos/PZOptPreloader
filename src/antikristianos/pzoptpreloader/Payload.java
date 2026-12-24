@@ -220,7 +220,11 @@ public final class Payload {
         bytes=UiMoveReplayRepair.patch(name, RainTileRepair.patch(name, RainRippleRepair.patch(name, bytes)));
         if(shoreLighting)bytes=OffscreenReflectionRepair.patch(name,DoorShadowRepair.patch(name,ShoreReflectionRepair.patch(name,UiDependencyRepair.patch(name,bytes))));
         if(NativeSource.is(this))bytes=SplitScreenPacketRepair.patch(name,bytes,NativeSource.sourceCommit(this));
-        if(!server&&NativeSource.currentFeatures(this))bytes=NativeVehicleCharactersRepair.patch(name,bytes);
+        if(NativeSource.currentFeatures(this)){
+            boolean hairProfile=NativeSource.BUILD_423_HAIR_COMMIT.equals(NativeSource.sourceCommit(this));
+            if(hairProfile)bytes=ClientResourceRepair.patch(name,bytes);
+            bytes=NativeVehicleCharactersRepair.patch(name,bytes,hairProfile);
+        }
         if(NativeSource.is(this))bytes=SplitScreenHdrRepair.patch(name,bytes,NativeSource.sourceCommit(this));
         if(SnowTrackTintRepair.targets(name)&&Build423Compatibility.supports(this,Compatibility.runtimeRevision()))
             bytes=SnowTrackTintRepair.patch(name,bytes,NativeSource.hasBranchRepairs(NativeSource.sourceCommit(this)));

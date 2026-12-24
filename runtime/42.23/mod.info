@@ -1,7 +1,7 @@
 name=[B42] PZ Optimization Preloader (WIP)
 id=PZOptPreloader_WIP
-modversion=1.19.1
-description=Loads verified PZ Optimization b111dddc for Build 42.23.0 through ZombieBuddy. Includes optional Faster conditions and the Preloader compatibility fixes.
+modversion=1.20.1
+description=Loads verified PZ Optimization be12b170 for Build 42.23.0 through ZombieBuddy. Includes optional Faster conditions and the Preloader compatibility fixes.
 author=Antikristianos
 icon=../common/icon.png
 versionMin=42.23.0
