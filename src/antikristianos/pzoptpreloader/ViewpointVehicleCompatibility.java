@@ -1,5 +1,10 @@
 package antikristianos.pzoptpreloader;
 
+import antikristianos.pzoptvehicle.VehicleLookEntry;
+import me.zed_0xff.zombie_buddy.PatchEngine;
+import java.net.URL;
+import java.net.URLClassLoader;
+import java.util.List;
 import java.util.Set;
 import java.lang.ref.WeakReference;
 import java.lang.invoke.*;
@@ -23,7 +28,7 @@ public final class ViewpointVehicleCompatibility {
     private static MethodHandle readPitch,writeYaw,hold,enabled,free,centre,followedOwner,addonOwner;
     private ViewpointVehicleCompatibility() { }
     public static synchronized void afterJavaMods() {
-        if(installed||failed||!ViewpointAnimationCompatibility.selected())return;
+        if(RuntimeState.server||installed||failed||!ViewpointAnimationCompatibility.selected())return;
         try{
             Class<?> look=Class.forName("viewpoint.input.Look"),view=Class.forName("viewpoint.core.View"),camera=Class.forName("viewpoint.input.FreeCam");
             var lookup=MethodHandles.lookup();
@@ -32,8 +37,18 @@ public final class ViewpointVehicleCompatibility {
             centre=lookup.unreflect(camera.getMethod("centre")).asType(MethodType.methodType(Object.class));
             var primary=look.getDeclaredField("followed");primary.setAccessible(true);followedOwner=lookup.unreflectGetter(primary);
             var addon=look.getDeclaredField("addonFollowed");addon.setAccessible(true);addonOwner=lookup.unreflectGetter(addon);
-            installed=ViewpointVerifiedBridge.install(ViewpointVehicleRepair.RESOURCES,Set.of(ViewpointVehicleRepair.TARGET),ViewpointVehicleRepair::patch,()->failed=true);
-            if(installed)System.out.println("[PZOptPreloader/Viewpoint] vehicle-relative driver look and native entry ready in FP/TP");
+            // Scanning IsoGameCharacter methods resolves Color. Wait until after pzfb.Boot.
+            // Buddy's known JARs may not yet include the agent-appended Preloader.
+            String group=VehicleLookEntry.class.getPackageName();
+            URL own=ViewpointVehicleCompatibility.class.getProtectionDomain().getCodeSource().getLocation();
+            try(URLClassLoader scan=new URLClassLoader(new URL[]{own},ViewpointVehicleCompatibility.class.getClassLoader())){
+                if(!PatchEngine.collectPatches(group,scan).equals(List.of(VehicleLookEntry.class)))
+                    throw new IllegalStateException("Unexpected Viewpoint vehicle patch discovery");
+                if(!ViewpointVerifiedBridge.install(ViewpointVehicleRepair.RESOURCES,Set.of(ViewpointVehicleRepair.TARGET),ViewpointVehicleRepair::patch,()->failed=true))return;
+                PatchEngine.applyPatches(group,scan);
+            }
+            installed=true;
+            System.out.println("[PZOptPreloader/Viewpoint] vehicle-relative driver look and native entry ready in FP/TP");
         }
         catch(ClassNotFoundException|NoClassDefFoundError waiting){/* Retry at the existing final Java-mod lifecycle boundary. */}
         catch(Exception|LinkageError error){failed=true;System.err.println("[PZOptPreloader/Viewpoint] vehicle look inactive: "+error);}

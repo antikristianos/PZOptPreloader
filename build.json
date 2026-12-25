@@ -788,32 +788,27 @@
     {
       "Path": "antikristianos/pzoptpreloader/PatchHooks$MountLua.class",
       "Size": 1322,
-      "Sha256": "A2F24A90533C88B8AB5368DC54676F59792D5A8D61370A304D74F9DCC0F2E01F"
+      "Sha256": "164ECC2BB872130E6C1E2871759D50E0C6D46CF1F45120E005B6CC7E6D4D7A10"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PatchHooks$MountMedia.class",
       "Size": 950,
-      "Sha256": "B3691AABECDE6E99A3CAC40BBF71200E23AD65C49D86363D49D6AE3741F3B4B8"
+      "Sha256": "42266E78954EB61E1098E7597E960AB3D6BE8CD8B83A8E393DEC2F37DD947F79"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PatchHooks$PayloadLuaChecksum.class",
       "Size": 1058,
-      "Sha256": "8FDF349CA95419993B800B894CC6B827F2CD56FA63E3F418566D9C249E781A60"
+      "Sha256": "DD52DAE55D3E013DA25F560C80C063ABDD395B608195F8116410078CDB57D026"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PatchHooks$PayloadMediaPrefix.class",
       "Size": 1031,
-      "Sha256": "3FD708B03F20E655FDCA391F6FD2DD80EFA5A231FE8150EE96B0ECD43CBC4A9E"
-    },
-    {
-      "Path": "antikristianos/pzoptpreloader/PatchHooks$VehicleLookEntry.class",
-      "Size": 1741,
-      "Sha256": "3828377A478B90A11AC23ED962B8BC56F71F14FF55DA3618D308E7A15EA7B334"
+      "Sha256": "FF749D59494AC26A320608BEDC5E4005B87FCC30AA56147D6CF4FD625A725B7F"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PatchHooks.class",
-      "Size": 801,
-      "Sha256": "C40F578FECE1D1DFE279A99161D6B756BF9FEE735F9C9FD2BBD99B2380489FDA"
+      "Size": 709,
+      "Sha256": "8DC22156AAAB0F2C5C02A951DBAC1F8DB83779341EEE0E95C5B0A95FEBE64CFC"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PatchHumanVisualScratch$BuildLocations.class",
@@ -2672,8 +2667,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointVehicleCompatibility.class",
-      "Size": 7304,
-      "Sha256": "2A8E6240DA1855EF457C559B65E13E364308241647984B731ECAFA0A36FA2D45"
+      "Size": 8586,
+      "Sha256": "BEF13B19F822E2800932B81FB90D8645393BD30EBFA6AECA55716B8DF72C6A97"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ViewpointVehicleInteriorCompatibility.class",
@@ -2979,6 +2974,11 @@
       "Path": "antikristianos/pzoptpreloader/WallReflectionSource.class",
       "Size": 29759,
       "Sha256": "71EEACE824DCE414B3C857FB0EA18821C10480CB3872363E332FB58088DD275F"
+    },
+    {
+      "Path": "antikristianos/pzoptvehicle/VehicleLookEntry.class",
+      "Size": 1642,
+      "Sha256": "9B1B604D3FF003C2B0A992E67657366D26F0D8315A610C0BA22FE6B73DED7F03"
     },
     {
       "Path": "antikristianos/pzpeek42/Diagnostics.class",
