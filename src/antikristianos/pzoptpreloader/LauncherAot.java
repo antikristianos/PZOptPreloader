@@ -21,7 +21,14 @@ public final class LauncherAot {
     public record Result(String state, String setupNotice, Path cache, boolean changed) { }
     public static volatile String status = "not checked";
     private static String setupNotice;
+    private static final String MANAGED = "-Dpzoptpreloader.aotManaged=true";
+    private static final String CLASSPATH = "-Djava.class.path=";
+    private static final String DISARMED = "automatic cache disabled for next start";
     private static boolean checked;
+    private static volatile boolean editable;
+    private static Path clientLauncher;
+    private static String commit;
+    private static boolean modSelected = true;
     private LauncherAot() { }
 
     public static synchronized void startup() {
@@ -39,15 +46,72 @@ public final class LauncherAot {
         if (launcher == null) { status = "manual/custom launch; no active ProjectZomboid64.json"; return; }
         try {
             Payload payload = RuntimeState.payload != null ? RuntimeState.payload : new Payload(Payload.discover());
-            Result result = RuntimeStorage.prepareAot(launcher,
-                    ManagementFactory.getRuntimeMXBean().getInputArguments(), payload.build.getProperty("commit", "unknown"));
-            status = result.state(); setupNotice = result.setupNotice();
+            clientLauncher = launcher.toRealPath();
+            commit = payload.build.getProperty("commit", "unknown");
+            reconcile();
         } catch (Exception error) {
             status = "automatic setup failed: " + error.getMessage();
             System.err.println("[PZOptPreloader] AOT: " + status);
             return;
         }
-        System.out.println("[PZOptPreloader] AOT launcher: " + status);
+    }
+
+    static boolean editable() { return editable; }
+
+    private static void reconcile() {
+        try {
+            String options = System.getProperty("pzopt.userOptionsFile", "");
+            boolean enabled = modSelected && (options.isBlank() || cacheEnabled(Path.of(options)));
+            Result result = RuntimeStorage.prepareAot(clientLauncher,
+                    ManagementFactory.getRuntimeMXBean().getInputArguments(), commit, enabled);
+            status = result.state();
+            setupNotice = result.setupNotice();
+            editable = !options.isBlank() && (result.cache() != null || DISARMED.equals(status));
+            System.out.println("[PZOptPreloader] AOT launcher: " + status);
+        } catch (Exception error) {
+            setupNotice = null;
+            status = "launcher update failed: " + error;
+            System.err.println("[PZOptPreloader] AOT: " + status);
+        }
+    }
+
+    private static boolean cacheEnabled(Path path) throws IOException {
+        if (Files.notExists(path)) return true;
+        Properties saved = new Properties();
+        try (InputStream input = Files.newInputStream(path)) { saved.load(input); }
+        String choice = saved.getProperty("aotCache", "true").trim();
+        if (choice.isEmpty() || choice.equalsIgnoreCase("true")) return true;
+        if (choice.equalsIgnoreCase("false")) return false;
+        throw new IOException("Invalid aotCache setting in " + path);
+    }
+
+    // Only called after UserOptions.write completed. Reset removes the key.
+    public static synchronized void optionSaved(String key) {
+        if (editable && modSelected && "aotCache".equals(key)) reconcile();
+    }
+
+    // Java remains loaded across a Lua reset. Only an accepted default profile
+    // determines whether this launcher should still be armed on the next boot.
+    public static synchronized void modsSaved(String path, zombie.modding.ActiveMods mods, boolean saved) {
+        if (!saved || clientLauncher == null || RuntimeState.server || mods == null || path == null) return;
+        try {
+            if (mods != zombie.modding.ActiveMods.getById("default")
+                    || !Path.of(path).toAbsolutePath().normalize().equals(
+                        Path.of(zombie.core.Core.getMyDocumentFolder(), "mods", "default.txt").toAbsolutePath().normalize())) return;
+            boolean selected = zombie.core.Core.getInstance().getOptionModsEnabled()
+                    && mods.getMods().stream().anyMatch(LauncherAot::preloaderId);
+            if (selected && modSelected) return;
+            modSelected = selected;
+            reconcile();
+        } catch (RuntimeException error) {
+            System.err.println("[PZOptPreloader] Default mod selection unavailable: " + error);
+        }
+    }
+
+    private static boolean preloaderId(String id) {
+        if (id == null) return false;
+        if (id.startsWith("\\") || id.startsWith("/")) id = id.substring(1);
+        return id.equals("PZOptPreloader") || id.equals("PZOptPreloader_WIP");
     }
 
     static Path activeLauncher() {
@@ -66,6 +130,11 @@ public final class LauncherAot {
     }
 
     public static Result prepare(Path launcher, Path cacheDirectory, List<String> processArgs, String payloadCommit) throws Exception {
+        return prepare(launcher, cacheDirectory, processArgs, payloadCommit, true);
+    }
+
+    static Result prepare(Path launcher, Path cacheDirectory, List<String> processArgs,
+            String payloadCommit, boolean enabled) throws Exception {
         if (Runtime.version().feature() < 25) return new Result("JVM 25 required", null, null, false);
         launcher = launcher.toRealPath();
         if (!launcher.getFileName().toString().matches("(?i)ProjectZomboid64(?:\\.site)?\\.json"))
@@ -77,22 +146,31 @@ public final class LauncherAot {
         if (json.getString("mainClass").replace('/', '.').equals("zombie.network.GameServer"))
             return new Result("server launcher excluded", null, null, false);
         List<String> vm = strings(json.getJSONArray("vmArgs"));
-        boolean owned = vm.contains("-Dpzoptpreloader.aotManaged=true");
-        if (vm.contains("-Dpzoptpreloader.aotAuto=false") || vm.contains("-XX:AOTMode=off") || processArgs.contains("-XX:AOTMode=off"))
+        boolean owned = vm.contains(MANAGED);
+        boolean manual = vm.stream().anyMatch(value -> aotOption(value) && !(owned && managedAot(value, cacheDirectory)))
+                || processArgs.stream().anyMatch(value -> aotOption(value)
+                    && !(processArgs.contains(MANAGED) && managedAot(value, cacheDirectory)));
+        if (vm.contains("-Dpzoptpreloader.aotAuto=false"))
             return new Result("automatic setup disabled by launcher options", null, null, false);
-        if (!owned && (vm.stream().anyMatch(LauncherAot::aotOption) || processArgs.stream().anyMatch(LauncherAot::aotOption)))
+        if (manual && (enabled || !owned))
             return new Result("existing manual AOT options preserved", null, null, false);
+        if (!enabled && !owned) return new Result(DISARMED, null, null, false);
 
         List<String> jars = new ArrayList<>();
         for (String entry : strings(json.getJSONArray("classpath"))) {
             Path path = launcher.getParent().resolve(entry).normalize();
             if (path.equals(launcher.getParent()) && (entry.equals(".") || entry.equals("./") || entry.equals(".\\"))) continue;
-            if (!Files.isRegularFile(path) || !entry.toLowerCase(Locale.ROOT).endsWith(".jar"))
+            if (enabled && (!Files.isRegularFile(path) || !entry.toLowerCase(Locale.ROOT).endsWith(".jar")))
                 throw new IOException("AOT requires JAR classpath entries; cannot override " + entry);
             jars.add(path.toAbsolutePath().toString());
         }
         if (jars.isEmpty()) throw new IOException("Launcher has no JAR classpath");
         Path bootstrapDirectory = RuntimeStorage.aotBootstrapDirectory(cacheDirectory);
+        if (!enabled) {
+            List<String> desired = disarm(vm, jars, cacheDirectory, bootstrapDirectory);
+            writeVmArgs(launcher, cacheDirectory, original, bom, text, desired);
+            return new Result(manual ? "manual AOT options preserved" : DISARMED, null, null, true);
+        }
         List<String> retained = vm.stream().filter(value -> !managedOption(value)
             && !(owned && bootstrapOption(value, bootstrapDirectory))).toList();
         // Explicit classpath choices remain authoritative; never silently discard another directory/resource root.
@@ -141,6 +219,16 @@ public final class LauncherAot {
         else desired.add(recordOption);
         if (desired.equals(vm)) return new Result(mapped ? "managed cache mapped: " + cache
             : useNext ? "cache use configured: " + cache : "recording configured for next start: " + cache, null, cache, false);
+        writeVmArgs(launcher, cacheDirectory, original, bom, text, desired);
+        String state = recording ? "recording this session; next start will use " + cache
+            : ready ? "cache use prepared for a future normal start: " + cache
+            : using ? "managed cache was unavailable or rejected; recording prepared for next start: " + cache
+            : "cache recording prepared for a future normal start: " + cache;
+        return new Result(state, owned ? null : "initial", cache, true);
+    }
+
+    private static void writeVmArgs(Path launcher, Path cacheDirectory, byte[] original, boolean bom,
+            String text, List<String> desired) throws IOException {
         int[] span = vmArgsSpan(text);
         String replacement = new JSONArray(desired).toString(2);
         if (text.contains("\r\n")) replacement = replacement.replace("\n", "\r\n");
@@ -163,11 +251,6 @@ public final class LauncherAot {
                 updateOpenLauncher(launcher, original, bytes);
             }
         } finally { Files.deleteIfExists(temporary); }
-        String state = recording ? "recording this session; next start will use " + cache
-            : ready ? "cache use prepared for a future normal start: " + cache
-            : using ? "managed cache was unavailable or rejected; recording prepared for next start: " + cache
-            : "cache recording prepared for a future normal start: " + cache;
-        return new Result(state, owned ? null : "initial", cache, true);
     }
 
     public static synchronized String takeSetupNotice() { String notice = setupNotice; setupNotice = null; return notice; }
@@ -179,6 +262,42 @@ public final class LauncherAot {
     }
     static boolean aotOption(String value) { return value.startsWith("-XX:AOTCache") || value.startsWith("-XX:AOTMode=") || value.startsWith("-XX:AOTConfiguration=") || value.equals("-XX:+AOTClassLinking"); }
     static boolean managedOption(String value) { return value.startsWith("-XX:AOTCacheOutput=") || value.startsWith("-XX:AOTCache=") || value.startsWith("-XX:AOTMode=") || value.equals("-XX:-AOTClassLinking") || value.equals("-XX:+AOTClassLinking") || value.equals("-Dpzoptpreloader.aotManaged=true") || value.equals("-Xlog:aot=info"); }
+
+    private static boolean managedAot(String value, Path directory) {
+        if (value.equals("-XX:AOTMode=auto")) return true;
+        if (!value.startsWith("-XX:AOTCacheOutput=") && !value.startsWith("-XX:AOTCache=")) return false;
+        try {
+            Path file = Path.of(value.substring(value.indexOf('=') + 1)).toAbsolutePath().normalize();
+            if (file.getFileName() == null || !file.getFileName().toString().matches("client-[0-9a-f]{24}\\.aot")) return false;
+            return directory.toAbsolutePath().normalize().equals(file.getParent())
+                || RuntimeStorage.managingAot(directory)
+                    && Agent.configDir().resolve("PZOptPreloader/aot").toAbsolutePath().normalize().equals(file.getParent());
+        } catch (InvalidPathException invalid) { return false; }
+    }
+
+    private static List<String> disarm(List<String> vm, List<String> jars, Path directory, Path bootstrap) throws IOException {
+        // Consult the original only for ambiguous switches. Never restore an old launcher over later edits.
+        Path backup = directory.resolve("launcher-before-aot.json");
+        List<String> prior = List.of();
+        if (Files.isRegularFile(backup, LinkOption.NOFOLLOW_LINKS)) {
+            String source = Files.readString(backup);
+            JSONObject snapshot = new JSONObject(source.startsWith("\ufeff") ? source.substring(1) : source);
+            List<String> original = strings(snapshot.getJSONArray("vmArgs"));
+            if (!original.contains(MANAGED)) prior = original;
+        }
+        List<String> retained = new ArrayList<>();
+        for (String value : vm) {
+            if (value.equals(MANAGED) || bootstrapOption(value, bootstrap) || managedAot(value, directory)) continue;
+            if (value.startsWith(CLASSPATH) && previousManagedClasspath(value.substring(CLASSPATH.length()), jars, directory)) {
+                String base = CLASSPATH + String.join(File.pathSeparator, jars);
+                if (prior.contains(base)) retained.add(base);
+                continue;
+            }
+            if ((value.equals("-XX:-AOTClassLinking") || value.equals("-Xlog:aot=info")) && !prior.contains(value)) continue;
+            retained.add(value);
+        }
+        return retained;
+    }
 
     private static boolean bootstrapOption(String value, Path directory) {
         if (directory == null || !value.startsWith(AGENT_PATH)) return false;

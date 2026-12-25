@@ -83,14 +83,14 @@ public final class RuntimeStorage {
         return StorageMigration.lockChannel(state.resolve(role + "-cache.lock"));
     }
 
-    static synchronized LauncherAot.Result prepareAot(Path launcher, List<String> arguments, String commit) throws Exception {
+    static synchronized LauncherAot.Result prepareAot(Path launcher, List<String> arguments, String commit, boolean enabled) throws Exception {
         Path directory = aotDirectory(launcher);
-        if (root == null) return LauncherAot.prepare(launcher, directory, arguments, commit);
+        if (root == null) return LauncherAot.prepare(launcher, directory, arguments, commit, enabled);
         try (FileChannel channel = cacheLock("client"); FileLock guard = channel.lock()) {
             Path processes = root.resolve("cache/processes");
             Set<Path> current = StorageMigration.cacheReferences(launcher.getParent(), arguments);
             StorageMigration.recordAotReferences(processDirectory("client"), current);
-            LauncherAot.Result result = LauncherAot.prepare(launcher, directory, arguments, commit);
+            LauncherAot.Result result = LauncherAot.prepare(launcher, directory, arguments, commit, enabled);
             if (result.cache() != null) {
                 try {
                     Set<Path> preserve = StorageMigration.launcherPins(launcher);

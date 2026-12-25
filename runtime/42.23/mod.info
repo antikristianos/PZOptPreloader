@@ -1,6 +1,6 @@
 name=[B42] PZ Optimization Preloader
 id=PZOptPreloader
-modversion=1.22
+modversion=1.23
 description=Loads verified PZ Optimization be12b170 on Build 42.23.0 through ZombieBuddy. Includes optional Faster conditions, snow and terrain track fixes, Viewpoint support and server compatibility fixes. Keep the PZ_Optimization Workshop mod disabled.
 author=Antikristianos
 icon=../common/icon.png
