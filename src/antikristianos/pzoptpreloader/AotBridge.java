@@ -31,7 +31,14 @@ public final class AotBridge {
         return "aotCache".equals(key) ? Boolean.valueOf(configured()) : original;
     }
     public static String pinned(String original, String key) {
-        return "aotCache".equals(key) ? (Boolean.getBoolean("pzoptpreloader.aotManaged") ? "automatic client launcher (PZOptPreloader)" : "manual Steam/JVM start options (PZOptPreloader)") : original;
+        if (!"aotCache".equals(key) || LauncherAot.editable()) return original;
+        return managedProcess() ? "automatic client launcher (PZOptPreloader)" : "manual Steam/JVM start options (PZOptPreloader)";
+    }
+    public static String defaultValue(String original, String key) {
+        return "aotCache".equals(key) && LauncherAot.editable() ? "true" : original;
+    }
+    private static boolean managedProcess() {
+        return ManagementFactory.getRuntimeMXBean().getInputArguments().contains("-Dpzoptpreloader.aotManaged=true");
     }
     public static synchronized void start() {
         if (reported || RuntimeState.server) return;
@@ -39,8 +46,8 @@ public final class AotBridge {
         List<String> args = ManagementFactory.getRuntimeMXBean().getInputArguments();
         String record = args.stream().filter(arg -> arg.startsWith("-XX:AOTCacheOutput=") || arg.equals("-XX:AOTMode=record")).findFirst().orElse(null);
         String cache = args.stream().filter(arg -> arg.startsWith("-XX:AOTCache=")).findFirst().orElse(null);
-        String mode = Boolean.getBoolean("pzoptpreloader.aotManaged") ? "automatic" : "manual";
-        if (!configured()) status = "not requested; optional manual JVM AOT arguments";
+        String mode = managedProcess() ? "automatic" : "manual";
+        if (!configured()) status = "not requested for this process";
         else if (record != null) status = mode + " recording requested: " + record + "; JVM assembles the cache on exit";
         else status = mode + " cache requested: " + cache + "; confirm actual use in the JVM AOT log";
         System.out.println("[PZOptPreloader] AOT: " + status + "; jar-only classpath and -XX:-AOTClassLinking required; original installer/GC writer bypassed; own launcher status=" + LauncherAot.status);

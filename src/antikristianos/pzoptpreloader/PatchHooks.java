@@ -2,6 +2,13 @@ package antikristianos.pzoptpreloader;
 import me.zed_0xff.zombie_buddy.Patch;
 
 public final class PatchHooks {
+    @Patch(className="zombie.modding.ActiveModsFile", methodName="write", strictMatch=true)
+    public static final class DefaultModsSaved {
+        @Patch.OnExit public static void after(@Patch.Argument(0) String path,
+                @Patch.Argument(1) zombie.modding.ActiveMods mods, @Patch.Return boolean saved) {
+            LauncherAot.modsSaved(path, mods, saved);
+        }
+    }
     @Patch(className="zombie.characters.IsoGameCharacter",methodName="setVehicle",strictMatch=true)
     public static final class VehicleLookEntry {
         @Patch.OnEnter public static void before(@Patch.This zombie.characters.IsoGameCharacter actor,

@@ -7,8 +7,8 @@
   "Entries": [
     {
       "Path": "antikristianos/pzoptpreloader/AotBridge.class",
-      "Size": 4631,
-      "Sha256": "0B278CC75323DE4618F1D0EDF7987CED78A07A37F7EDCB35BAEEDFF7A531F0B0"
+      "Size": 4856,
+      "Sha256": "E6FA3039809B7ED943B1CF541131FAAC76C1AF1DC63DC42194C4C0B2208E30FA"
     },
     {
       "Path": "antikristianos/pzoptpreloader/AttachedWeaponCompatibility.class",
@@ -497,8 +497,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/LauncherAot.class",
-      "Size": 20708,
-      "Sha256": "533F947D5EDE19F37153F279362923C67A57F00447F04F2DFAEDB9A18BF6E7E2"
+      "Size": 25354,
+      "Sha256": "C62D02463D17D7B44CB07CD583C7DE8E26BD40276F9ABB567FC699D98E54A84D"
     },
     {
       "Path": "antikristianos/pzoptpreloader/LegacySort.class",
@@ -781,34 +781,39 @@
       "Sha256": "77E285C742ED003BD7E86D2BE1AA5EB78C5C1FA7DF18BB45D77F95A32ABAFD31"
     },
     {
+      "Path": "antikristianos/pzoptpreloader/PatchHooks$DefaultModsSaved.class",
+      "Size": 1153,
+      "Sha256": "A1068911433393EE80A991A98984EE2D3FD18D28D42879FCE8A4498F91C06ED8"
+    },
+    {
       "Path": "antikristianos/pzoptpreloader/PatchHooks$MountLua.class",
       "Size": 1322,
-      "Sha256": "53A30E95F849EBA702A351B87397206F2DA51984EE18BE1FEAE63AF9D0D8DD77"
+      "Sha256": "A2F24A90533C88B8AB5368DC54676F59792D5A8D61370A304D74F9DCC0F2E01F"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PatchHooks$MountMedia.class",
       "Size": 950,
-      "Sha256": "96D5814AF8DA1622D3B776479728384A772077EA2A8067DE0AC0E0F8494A4ACD"
+      "Sha256": "B3691AABECDE6E99A3CAC40BBF71200E23AD65C49D86363D49D6AE3741F3B4B8"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PatchHooks$PayloadLuaChecksum.class",
       "Size": 1058,
-      "Sha256": "1870AF4386FF2F2C7F6D703D058F15E19B1C920C8CF1E1C5676D7E108AA43402"
+      "Sha256": "8FDF349CA95419993B800B894CC6B827F2CD56FA63E3F418566D9C249E781A60"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PatchHooks$PayloadMediaPrefix.class",
       "Size": 1031,
-      "Sha256": "B3E0E4337DADD557A3A8A8B0A4FA62D46C7AE84846340EC97C5F5178E99C7E41"
+      "Sha256": "3FD708B03F20E655FDCA391F6FD2DD80EFA5A231FE8150EE96B0ECD43CBC4A9E"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PatchHooks$VehicleLookEntry.class",
       "Size": 1741,
-      "Sha256": "FFA498AF419C395A22D1196BA9127D2FE0C019474CD8B98ABD864915CC05D115"
+      "Sha256": "3828377A478B90A11AC23ED962B8BC56F71F14FF55DA3618D308E7A15EA7B334"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PatchHooks.class",
-      "Size": 709,
-      "Sha256": "BAD5865334FC1CA71EE993E615D07D9EC17DD7C02DD28FB2239FF1E9BE555ECC"
+      "Size": 801,
+      "Sha256": "C40F578FECE1D1DFE279A99161D6B756BF9FEE735F9C9FD2BBD99B2380489FDA"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PatchHumanVisualScratch$BuildLocations.class",
@@ -1237,8 +1242,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/RuntimeState$1$1.class",
-      "Size": 3584,
-      "Sha256": "BEA001DA735A52929A24C133530858BD1D64FC1318FF0379CEDC8E3B3EAA53FE"
+      "Size": 4143,
+      "Sha256": "B74B80DF0B78AA32594131285BD7C762B660F7894DF59C298D4A8178CEE2C1F7"
     },
     {
       "Path": "antikristianos/pzoptpreloader/RuntimeState$1.class",
@@ -1253,7 +1258,7 @@
     {
       "Path": "antikristianos/pzoptpreloader/RuntimeState.class",
       "Size": 17347,
-      "Sha256": "AD539C890F8B89C9DF0F27082B41B2DFDD9ACE1FF669D3BD41B1D116D9C2BE95"
+      "Sha256": "A4E3FFB38D50A175EF6D0EEA70219893967399AC746D062FE2504F268EE7FD42"
     },
     {
       "Path": "antikristianos/pzoptpreloader/RuntimeStorage$1$1.class",
@@ -1267,8 +1272,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/RuntimeStorage.class",
-      "Size": 10017,
-      "Sha256": "4D612C00FEA1DE99E7B58EB5784B7FD278C8BBD959EA3A34E96F3F29218A845D"
+      "Size": 10031,
+      "Sha256": "C23DBD17F68164DEEB2C04EC51175C721E5910428DC9946D20ADA03DE85D1082"
     },
     {
       "Path": "antikristianos/pzoptpreloader/SchedulerProgressPolicy.class",

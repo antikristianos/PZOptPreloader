@@ -237,16 +237,27 @@ public final class RuntimeState {
                             super.visitVarInsn(Opcodes.ALOAD, 0);
                             super.visitMethodInsn(Opcodes.INVOKESTATIC, "antikristianos/pzoptpreloader/StartPreset", "apply", "(Ljava/util/Properties;Ljava/io/File;)Ljava/util/Properties;", false);
                         }
-                        if (!server && className.equals("pzopt/Config") && name.equals("pinnedBy") && descriptor.equals("(Ljava/lang/String;)Ljava/lang/String;") && opcode == Opcodes.ARETURN) {
+                        if (!server && className.equals("pzopt/Config") && (name.equals("pinnedBy") || name.equals("defaultValue"))
+                                && descriptor.equals("(Ljava/lang/String;)Ljava/lang/String;") && opcode == Opcodes.ARETURN) {
                             super.visitVarInsn(Opcodes.ALOAD, 0);
-                            super.visitMethodInsn(Opcodes.INVOKESTATIC, "antikristianos/pzoptpreloader/AotBridge", "pinned", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", false);
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, "antikristianos/pzoptpreloader/AotBridge", name.equals("pinnedBy") ? "pinned" : "defaultValue", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", false);
                         }
                         super.visitInsn(opcode);
                     }
                     @Override public void visitTypeInsn(int opcode, String type) {
                         super.visitTypeInsn(opcode, !server && opcode == Opcodes.NEW && type.equals("java/io/File") ? "antikristianos/pzoptpreloader/PayloadFile" : type);
                     }
+                    private final boolean userOptionSetter = !server && className.equals("pzopt/UserOptions")
+                            && name.equals("set") && descriptor.equals("(Ljava/lang/String;Ljava/lang/String;)V");
                     @Override public void visitMethodInsn(int opcode, String owner, String name, String descriptor, boolean itf) {
+                        if (userOptionSetter && opcode == Opcodes.INVOKESTATIC && owner.equals("pzopt/UserOptions")
+                                && name.equals("write") && descriptor.equals("(Ljava/io/File;Ljava/util/Properties;)V")) {
+                            super.visitMethodInsn(opcode, owner, name, descriptor, itf);
+                            super.visitVarInsn(Opcodes.ALOAD, 0);
+                            super.visitMethodInsn(Opcodes.INVOKESTATIC, "antikristianos/pzoptpreloader/LauncherAot",
+                                    "optionSaved", "(Ljava/lang/String;)V", false);
+                            return;
+                        }
                         if (!server && opcode == Opcodes.INVOKEVIRTUAL && owner.equals("zombie/ZomboidFileSystem") && name.equals("getMediaFile") && descriptor.equals("(Ljava/lang/String;)Ljava/io/File;")) {
                             super.visitMethodInsn(Opcodes.INVOKESTATIC, "antikristianos/pzoptpreloader/Resources", "mediaFile", "(Lzombie/ZomboidFileSystem;Ljava/lang/String;)Ljava/io/File;", false);
                             return;
