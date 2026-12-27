@@ -2,7 +2,7 @@
 
 Maintained by Antikristianos. Developed with ChatGPT / Codex assistance.
 
-Source for package `PZOptPreloader_WIP`, game slice `42.23`, mod version `1.23.1`. Java 25 bytecode; use JDK 25 to read the game's dependencies.
+Source for package `PZOptPreloader_WIP`, game slice `42.23`, mod version `1.23.2`. Java 25 bytecode; use JDK 25 to read the game's dependencies.
 
 This repository contains the Java files used by this artifact, its embedded data, and the associated runtime scripts. It excludes internal planning, reports, credentials, compiled mods and third-party dependencies.
 
@@ -19,8 +19,6 @@ The script checks dependency hashes and every rebuilt class/resource against the
 The Preloader's Windows AOT bootstrap builds from the included C source using MSVC x64 and the Windows SDK. Byte verification requires the matching toolchain.
 
 `source-publication.json` identifies the Steam upload, branch, tag and original JAR SHA-256. Hashes and matching bytecode establish correspondence; they do not constitute a security audit.
-
-Older frozen game slices in the Workshop download are not represented by this branch's Java source. Their source must be inspected at the corresponding historical publication.
 
 ## Distribution
 

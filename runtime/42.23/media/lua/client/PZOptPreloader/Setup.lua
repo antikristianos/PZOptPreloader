@@ -2,6 +2,7 @@ require "ISUI/ISPanel"
 require "ISUI/ISButton"
 require "ISUI/ISRichTextPanel"
 require "ISUI/ISProgressBar"
+require "PZOptPreloader/Status"
 
 local SetupPanel = ISPanel:derive("PZOptPreloaderSetupPanel")
 local activePanel
@@ -12,7 +13,7 @@ local function plainText(value)
     return tostring(value or ""):gsub("<", "["):gsub(">", "]"):gsub("\n", " <LINE> ")
 end
 
-function SetupPanel:new(bridge)
+function SetupPanel:new(bridge, overview)
     local core = getCore()
     local width = math.floor(core:getScreenWidth() * 0.5)
     local height = math.floor(core:getScreenHeight() * 0.5)
@@ -21,8 +22,11 @@ function SetupPanel:new(bridge)
     panel.bridge = bridge
     panel.backgroundColor = {r = 0.08, g = 0.08, b = 0.08, a = 0.98}
     panel.title = getText(prefix .. "Title")
-    panel.targetPath = bridge.target()
-    panel.updateMode = bridge.isUpdate()
+    panel.overview = overview
+    if not overview then
+        panel.targetPath = bridge.target()
+        panel.updateMode = bridge.isUpdate()
+    end
     panel.screenWidth = core:getScreenWidth()
     panel.screenHeight = core:getScreenHeight()
     return panel
@@ -42,6 +46,15 @@ function SetupPanel:createChildren()
     self.description.clip = true
     self.description:addScrollBars()
     self:addChild(self.description)
+    if self.overview then
+        self.description.text = self.overview
+        self.closeButton = ISButton:new(16, 0, self.width - 32, buttonHeight,
+            getText(prefix .. "Close"), self, SetupPanel.onClose)
+        self.closeButton:initialise()
+        self:addChild(self.closeButton)
+        self:layoutControls()
+        return
+    end
     self.progressBar = ISProgressBar:new(16, 0, self.width - 32, math.max(28, fontHeight + 4), "", UIFont.Small)
     self.progressBar:initialise()
     self:addChild(self.progressBar)
@@ -69,7 +82,27 @@ function SetupPanel:createChildren()
     self:refresh()
 end
 
+function SetupPanel:centerWindow(width, height)
+    self:setWidth(width)
+    self:setHeight(height)
+    self:setX(math.floor((self.screenWidth - width) / 2))
+    self:setY(math.floor((self.screenHeight - height) / 2))
+end
+
 function SetupPanel:layoutControls()
+    if self.overview then
+        local titleWidth = getTextManager():MeasureStringX(UIFont.Medium, self.title)
+        local width = math.min(self.screenWidth - 40, math.max(math.floor(self.screenWidth * 0.5), titleWidth + 32))
+        local height = math.max(math.floor(self.screenHeight * 0.5),
+            self.description.y + self.smallFontHeight * 2 + self.buttonHeight + 26)
+        self:centerWindow(width, height)
+        self.closeButton:setWidth(width - 32)
+        self.closeButton:setY(height - 16 - self.buttonHeight)
+        self.description:setWidth(width - 32)
+        self.description:setHeight(self.closeButton.y - self.description.y - 10)
+        self.description:paginate()
+        return
+    end
     local key = self.screenWidth .. ":" .. self.screenHeight .. self.title
         .. tostring(self.unverifiedButton:getIsVisible()) .. tostring(self.keepButton:getIsVisible())
         .. self.autoButton.title .. self.manualButton.title .. self.disableButton.title
@@ -121,10 +154,7 @@ function SetupPanel:layoutControls()
     -- Retain a scrollable text viewport at small resolutions or large UI fonts.
     local minHeight = self.description.y + self.smallFontHeight * 2 + 10 + self.progressBar.height + 10 + buttonsHeight + padding
     local height = math.min(math.max(math.floor(self.screenHeight * 0.5), minHeight), self.screenHeight - 40)
-    self:setWidth(width)
-    self:setHeight(height)
-    self:setX(math.floor((self.screenWidth - width) / 2))
-    self:setY(math.floor((self.screenHeight - height) / 2))
+    self:centerWindow(width, height)
     local buttonsY = height - padding - buttonsHeight
     for index, row in ipairs(rows) do
         for column, control in ipairs(row) do
@@ -224,6 +254,7 @@ function SetupPanel:update()
         self.screenHeight = core:getScreenHeight()
         self:layoutControls()
     end
+    if self.overview then return end
     -- Poll scalar job state at most ten times per second; controls and text layout are retained.
     local now = getTimestampMs()
     if not self.nextRefresh or now >= self.nextRefresh then
@@ -284,17 +315,40 @@ function SetupPanel:onRestart()
 end
 
 function SetupPanel:onClose()
-    dismissedThisSession = true
-    self.bridge.dismiss()
+    if not self.overview then
+        dismissedThisSession = true
+        self.bridge.dismiss()
+    end
     self:removeFromUIManager()
     activePanel = nil
 end
 
-local function showSetup()
+local function installationOverview(bridge)
+    if not bridge then return plainText(getText("UI_restart_game_to_apply")) end
+    if bridge.disabled() then return plainText(getText(prefix .. "disabled")) end
+    local version = bridge.installedVersion()
+    local text = ""
+    if version ~= "" then
+        text = plainText(getText("UI_WorkshopServerItemState_Installed") .. "  " .. version) .. " <BR> "
+    end
+    return text .. plainText(getText(prefix .. "Target")) .. " <LINE> " .. plainText(bridge.target())
+end
+
+local function showSetup(manual)
+    if activePanel then
+        if manual then activePanel:bringToTop() end
+        return
+    end
     local bridge = PZOptPreloader and PZOptPreloader.Installation
-    if not bridge or not bridge.needsSetup or not bridge.needsSetup() then return end
-    if dismissedThisSession or activePanel then return end
-    activePanel = SetupPanel:new(bridge)
+    local overview
+    if manual then
+        if not (bridge and bridge.reopenSetup and bridge.reopenSetup()) then
+            overview = installationOverview(bridge)
+        end
+    elseif dismissedThisSession or not bridge or not bridge.needsSetup or not bridge.needsSetup() then
+        return
+    end
+    activePanel = SetupPanel:new(bridge, overview)
     activePanel:initialise()
     activePanel:addToUIManager()
     activePanel:setCapture(false)
@@ -304,8 +358,9 @@ end
 local wrappedMenuUpdate
 local nextMenuCheck = 0
 local function onMainMenuEnter()
+    if PZOptPreloaderStatusPanel then PZOptPreloaderStatusPanel.install(showSetup) end
     showSetup()
-    -- The network check may finish after OnMainMenuEnter. Chain the real menu update once.
+    -- The bundled release check may finish after OnMainMenuEnter.
     if MainScreen and MainScreen.update and MainScreen.update ~= wrappedMenuUpdate then
         local previousUpdate = MainScreen.update
         wrappedMenuUpdate = function(self, ...)
@@ -322,16 +377,3 @@ local function onMainMenuEnter()
 end
 
 Events.OnMainMenuEnter.Add(onMainMenuEnter)
-
--- WIP-only preview factory; closing it must not dismiss the real update offer.
-function PZOptPreloader.openWipUpdatePreview(bridge)
-    local panel = SetupPanel:new(bridge)
-    panel.title = panel.title .. " [UI TEST]"
-    panel.onClose = function(self) self:removeFromUIManager() end
-    panel:initialise()
-    panel:addToUIManager()
-    panel.closeButton.onclick = panel.onClose
-    panel:setCapture(false)
-    panel:setAlwaysOnTop(true)
-    return panel
-end

@@ -1,5 +1,8 @@
 {
     "IGUI_PZOptPreloader_AotSetupInfo":  "PZ Optimization Preloader: Automatic AOT setup\nYou can continue playing normally. No restart is needed now.\nAt future normal starts, the JVM cache will be recorded\nand then enabled automatically. Quit the game normally\nafter playing so the recording can finish.",
+    "IGUI_PZOptPreloader_Status":  "Status",
+    "IGUI_PZOptPreloader_PzoStatus":  "PZO Status",
+    "IGUI_PZOptPreloader_Settings":  "Preloader Settings",
     "IGUI_PZOptPreloader_Setup_Title":  "PZ Optimization setup",
     "IGUI_PZOptPreloader_Setup_missing":  "The required PZ_Optimization files were not found.",
     "IGUI_PZOptPreloader_Setup_invalid":  "The available PZ_Optimization files are incomplete or unreadable.",

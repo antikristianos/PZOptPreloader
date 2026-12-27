@@ -3,16 +3,16 @@
   "Project": "PZOptPreloader",
   "Repository": "antikristianos/PZOptPreloader",
   "Branch": "wip",
-  "Tag": "wip-1.144",
-  "ModVersion": "1.23.1",
-  "CollectionVersion": "1.144",
+  "Tag": "wip-1.145",
+  "ModVersion": "1.23.2",
+  "CollectionVersion": "1.145",
   "WorkshopId": 3802764936,
   "WorkshopUrl": "https://steamcommunity.com/sharedfiles/filedetails/?id=3802764936",
-  "UploadManifestSha256": "4462C7F6CE13B98ACE5D6CB0B41C677D8B93FAD6D0173C9370D12E957AE1CD6B",
+  "UploadManifestSha256": "0271EEB07E8287A433D821A9E99460EB82A1D648A653C24F5002A12DEAF2C837",
   "Artifact": {
     "Path": "mods/PZOptPreloader_WIP/42.23/media/java/PZOptPreloader.jar",
-    "Size": 8035509,
-    "Sha256": "84E22B6F3F7129C5B40462FB708D78174A94D00E860030E477CA398AAA25FC13"
+    "Size": 8035575,
+    "Sha256": "0837761B1D35BFA12C15140DEF3809789E1ACE1C4783EDA18EE4945067A65F1F"
   },
   "AdditionalArtifacts": [],
   "Sources": [
@@ -24,17 +24,17 @@
     {
       "Path": "MANIFEST.MF",
       "Size": 118,
-      "Sha256": "EE39885AE44676B8F546B3A5FD09E4978EB8A0DBC9751FCBC90E806908A91BBB"
+      "Sha256": "878CD3E0A47764449F5DC77F6063B42FD3177C2C6B5EFC18CE657B8E387135EC"
     },
     {
       "Path": "README.md",
-      "Size": 1650,
-      "Sha256": "28C2505BB048E8D7CE69C2993D9AF176F1F3FE0216D978437CF29E5E5439C345"
+      "Size": 1473,
+      "Sha256": "842F79C4D8436D377932B168B015D8332566B60A6B94000C5ECF0D429A402FD9"
     },
     {
       "Path": "build.json",
       "Size": 138029,
-      "Sha256": "87518E15487E9AD4C8EDABA825E7F50AC884DDDD882359F27931033991521221"
+      "Sha256": "E985686552DBA3DB0AFAA8D116E1A9451E6047DA3A54980A6309FC4871576F49"
     },
     {
       "Path": "build.ps1",
@@ -188,23 +188,23 @@
     },
     {
       "Path": "runtime/42.23/media/lua/client/PZOptPreloader/Setup.lua",
-      "Size": 14801,
-      "Sha256": "3186B404EA7F70B5273D18888FD199D052B05D240533BABF1A93280382BE53E5"
+      "Size": 16587,
+      "Sha256": "3233DDE1FBCCDA2C0619B465AC36A3494BC6473F9A68C49E1B54EE91725A184A"
     },
     {
-      "Path": "runtime/42.23/media/lua/client/PZOptPreloader/UpdatePreview.lua",
-      "Size": 2227,
-      "Sha256": "B857A7E01E3F2A6AC29E39DDCB264836076939E3538C794D8DFC68568D3C9981"
+      "Path": "runtime/42.23/media/lua/client/PZOptPreloader/Status.lua",
+      "Size": 7410,
+      "Sha256": "C38FA77AA5378710B03719CF926D1ECF498E244DF49C7183846848D5AF37EF8B"
     },
     {
       "Path": "runtime/42.23/media/lua/shared/Translate/EN/IG_UI.json",
-      "Size": 4982,
-      "Sha256": "D010E56C83ED1D242C8F483E7087DABAF9F2F22E52A0D1C260CECF727E81DA1F"
+      "Size": 5141,
+      "Sha256": "0CAF0A99A172BC4B0D6FC5C41E40E40DB2B94FC5A02914AB99C6163510BA0348"
     },
     {
       "Path": "runtime/42.23/mod.info",
       "Size": 498,
-      "Sha256": "71590B0AFADE6DBF1C5FDDEA9418002CBEF3C3565353FEE591EABA7B0BB7FDDA"
+      "Sha256": "C25C2A31255478E4F48EE5DD285092CA29272193909008EBF4403BC789DCF8C4"
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/AotBridge.java",
@@ -313,8 +313,8 @@
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/Installation.java",
-      "Size": 13692,
-      "Sha256": "5CB93D004835A70E10CFB095218B797408CDF9FBC1D2A47A4F76E40728CDBB53"
+      "Size": 14019,
+      "Sha256": "8577458D1C79019B94BB880DD4D27233D8F17B9BCE7817FD417FAA4C0D2B5A26"
     },
     {
       "Path": "src/antikristianos/pzoptpreloader/InstalledClasspath.java",

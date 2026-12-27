@@ -116,7 +116,18 @@ public final class Installation {
     }
 
     public static boolean needsSetup() {
-        return setupNeeded && !dismissed && !disabled() && !RuntimeState.detectServer(System.getProperty("sun.java.command", ""));
+        return !dismissed && canShowSetup();
+    }
+
+    private static boolean canShowSetup() {
+        return setupNeeded && !disabled() && !RuntimeState.detectServer(System.getProperty("sun.java.command", ""));
+    }
+
+    /** A deliberate menu click may resume a dismissed job, never create an installation request. */
+    public static synchronized boolean reopenSetup() {
+        if (!canShowSetup()) return false;
+        dismissed = false;
+        return true;
     }
     public static String state() { return progress.phase(); }
     public static String issue() { return reason; }
@@ -128,7 +139,7 @@ public final class Installation {
     public static String installedVersion() { return installedVersion; }
     public static String offeredVersion() { return offeredVersion; }
     public static String compatibleVersion() { return compatibleRelease==null?"":compatibleRelease.tag(); }
-    // Keep the bridge methods used by the shipped setup panel and its WIP preview.
+    // Keep the bridge methods used by the shipped setup panel.
     public static String unverifiedVersion() { return ""; }
     public static boolean startUnverifiedDownload() { return false; }
     public static String updateStatus() { return updateStatus; }
