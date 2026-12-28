@@ -224,6 +224,8 @@ public final class Payload {
         if(NativeSource.is(this))bytes=SplitScreenPacketRepair.patch(name,bytes,NativeSource.sourceCommit(this));
         if(NativeSource.currentFeatures(this)){
             boolean hairProfile=NativeSource.BUILD_423_HAIR_COMMIT.equals(NativeSource.sourceCommit(this));
+            if(hairProfile && VehicleModelCacheRepair.TARGET.equals(name))
+                bytes=VehicleModelCacheRepair.patch(bytes);
             if(hairProfile)bytes=ClientResourceRepair.patch(name,bytes);
             bytes=NativeVehicleCharactersRepair.patch(name,bytes,hairProfile);
         }

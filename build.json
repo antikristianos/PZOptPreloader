@@ -913,12 +913,12 @@
     {
       "Path": "antikristianos/pzoptpreloader/Payload$SourceUnavailable.class",
       "Size": 642,
-      "Sha256": "C35C13D5BA5FB658485344C79EAEAB98B65FAE6873FAD4DAF0F21DE1EE356812"
+      "Sha256": "D3ECEF17C36B5267E0DF8038C333B6B9CF9B34F420AC745CDB9212066C47DB67"
     },
     {
       "Path": "antikristianos/pzoptpreloader/Payload.class",
-      "Size": 30245,
-      "Sha256": "7D2B76FEEB4D62411985F8C2C6F5FFBA57A00160B87129663E6AD745E8F9EA6B"
+      "Size": 30373,
+      "Sha256": "A823FF7E59F1B33D577E261521B905ABE64599F929A91D22BE4A9CB5F8B00150"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PayloadFile.class",
@@ -2139,6 +2139,21 @@
       "Path": "antikristianos/pzoptpreloader/VehicleLightOriginRepair.class",
       "Size": 6078,
       "Sha256": "92BC22A99DB70F1E04AE581E220D0D0FBDBA0F3FC36CAF4D11C92159B2D681F6"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/VehicleModelCacheRepair$1$1.class",
+      "Size": 1551,
+      "Sha256": "D44C08FB9F59866B7B4B3FD44B076C7A48110955A306121FDB8D3763BC6299AD"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/VehicleModelCacheRepair$1.class",
+      "Size": 1640,
+      "Sha256": "B2A4A0E02D431E58769575F5B0EB0A02FED4259F8A5D53874B44B3ED83B9CB8A"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/VehicleModelCacheRepair.class",
+      "Size": 2339,
+      "Sha256": "50B02E593D195AD5FE763942CC3E71A8E8BB3DCFAB0532E0B0A1C52CAC972AAC"
     },
     {
       "Path": "antikristianos/pzoptpreloader/VehicleVegetation$1.class",
