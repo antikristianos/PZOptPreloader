@@ -913,12 +913,12 @@
     {
       "Path": "antikristianos/pzoptpreloader/Payload$SourceUnavailable.class",
       "Size": 642,
-      "Sha256": "D3ECEF17C36B5267E0DF8038C333B6B9CF9B34F420AC745CDB9212066C47DB67"
+      "Sha256": "AB9A2B1A47529CF07E5F09C0BA44860CFA03E9F0DF79BEF6DEA2F743F37B71F3"
     },
     {
       "Path": "antikristianos/pzoptpreloader/Payload.class",
-      "Size": 30373,
-      "Sha256": "A823FF7E59F1B33D577E261521B905ABE64599F929A91D22BE4A9CB5F8B00150"
+      "Size": 30454,
+      "Sha256": "3341945A4B7541BB1014C22BD385C1098F66BF0B1AE62BB0345B6F9420E1DC8E"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PayloadFile.class",
@@ -1859,6 +1859,21 @@
       "Path": "antikristianos/pzoptpreloader/SplitScreenShadowRepair.class",
       "Size": 2488,
       "Sha256": "4F096B9462B8236BDCD5F287900C0A8F7C6D9FB8D7AE6A85481296856D007510"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/SquareLightCacheRepair$1$1.class",
+      "Size": 1519,
+      "Sha256": "0EEEA4DBEEED449B411CB779F36839353DF6B62BD8312D4E4F50F7D7A198AB03"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/SquareLightCacheRepair$1.class",
+      "Size": 2262,
+      "Sha256": "2A04E3E41C64A53C46BD83F845CA16F0EF57CD6CBF2BE1F50703B026E323BAE2"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/SquareLightCacheRepair.class",
+      "Size": 3974,
+      "Sha256": "EB73CB9CF10577F1FBB7B4AAF5D9822AE4376E42A3BB9A41B8D3FDC58C5EC17B"
     },
     {
       "Path": "antikristianos/pzoptpreloader/SsrHashExtentRepair$1$1.class",
