@@ -28,6 +28,7 @@ public final class ShoreWeatherShaders {
     public static final String APPLY="""
             if (pzShoreWeatherEnabled > 0.5) {
                 vec4 weather = texture2D(pzShoreWeather, uv);
+                if (pzShoreParams.w > 0.5) weather.rgb *= col.rgb;
                 PZ_SHORE_OUT.rgb = weather.rgb + PZ_SHORE_OUT.rgb * (1.0 - weather.a);
             }
         """;

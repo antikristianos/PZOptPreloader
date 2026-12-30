@@ -6,6 +6,21 @@
   ],
   "Entries": [
     {
+      "Path": "antikristianos/pzoptpreloader/AmbientLightRepair$1$1.class",
+      "Size": 1197,
+      "Sha256": "15A551CEC7D29F1CAF686979CD4576AD96A7E675B0EAAE1634369F875CE5EB2E"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/AmbientLightRepair$1.class",
+      "Size": 1590,
+      "Sha256": "9D033FB3B35B79FCF00AAB624A3034D6787A7BA43AF25D1FF831967AB84F5AC4"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/AmbientLightRepair.class",
+      "Size": 2085,
+      "Sha256": "6777EBE63B70D28DB9757873605C4D575826D24D5A53B785E8F521BBFB5EC698"
+    },
+    {
       "Path": "antikristianos/pzoptpreloader/AotBridge.class",
       "Size": 4856,
       "Sha256": "E6FA3039809B7ED943B1CF541131FAAC76C1AF1DC63DC42194C4C0B2208E30FA"
@@ -913,12 +928,12 @@
     {
       "Path": "antikristianos/pzoptpreloader/Payload$SourceUnavailable.class",
       "Size": 642,
-      "Sha256": "AB9A2B1A47529CF07E5F09C0BA44860CFA03E9F0DF79BEF6DEA2F743F37B71F3"
+      "Sha256": "8DF9E6340E48F942ADF4DE4C36C50B451534FBAFDD0C0813E1EBE4B29E266A78"
     },
     {
       "Path": "antikristianos/pzoptpreloader/Payload.class",
-      "Size": 30454,
-      "Sha256": "3341945A4B7541BB1014C22BD385C1098F66BF0B1AE62BB0345B6F9420E1DC8E"
+      "Size": 30671,
+      "Sha256": "8E62D3DEEF367FB547198F31766F155AE68B74B29FA9FF5A7B552E5F9F57AA56"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PayloadFile.class",
@@ -1388,37 +1403,37 @@
     {
       "Path": "antikristianos/pzoptpreloader/ShoreFloorLighting$Access.class",
       "Size": 3928,
-      "Sha256": "C664BE21342254503FF7F0FF165CC6B0178376EC1D5A693D6234749C2593086B"
+      "Sha256": "FC4FB09C678D594A9722940D88113BFFAA811822210A60C7A742768771CAD108"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreFloorLighting$Binding.class",
-      "Size": 6325,
-      "Sha256": "39E7934E07157FF062DFD9C6064821998FD15AC67359B8AB722D17486270837C"
+      "Size": 6728,
+      "Sha256": "A86198036D896E7E52715D10B23C11BFFD2EFAF250E016BDC7B42C3097281461"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreFloorLighting$Bound.class",
       "Size": 623,
-      "Sha256": "390D28532023ED1CAEDE2823BEF62505AC20D119FFD9359CF347BB248643B243"
+      "Sha256": "CE8DB4399AD2377CD7ADA2AB75BBC4EA6A7352CBDAFB758BF23B76470E9B8CF9"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreFloorLighting$Context.class",
-      "Size": 1719,
-      "Sha256": "7F34854F1DE2B18F72656A0A2574365FB1251D6F34240D63C0DFA9884A568466"
+      "Size": 1744,
+      "Sha256": "992E3054EADF5F9264022519E6E0E5DDC04715F922F5C30DBBC61B77F2BC2BDA"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreFloorLighting$Reset.class",
       "Size": 1474,
-      "Sha256": "5E4F5E79B3CEDC0913681C9E7368E70FE81DD01223B37526333CF65604D03FA8"
+      "Sha256": "426B5FCE5381D28951592CABCAA291EEA64B8C76749949F0BA68F7F69EA913BD"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreFloorLighting$Uniforms.class",
       "Size": 1737,
-      "Sha256": "8CC82C896046E40153C254ECB85F6C57ECA69E0202619BA01BF1588D260C5570"
+      "Sha256": "9D5485E9BE78A72828E0464FEB534643C7D9338E72C667DE97494C6639AB674D"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreFloorLighting.class",
-      "Size": 8991,
-      "Sha256": "7889D7846AF9C8847BA91689B1849E8750C5D04049B3DB756D8D1B7FD4C1EA83"
+      "Size": 9149,
+      "Sha256": "6B39113647971A78CB0B3EEE749B4113E4A3E7B335F6EDB48756D3DCD96F88D1"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreFloorRepair$1$1.class",
@@ -1437,8 +1452,8 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreFloorShaders.class",
-      "Size": 8972,
-      "Sha256": "E5BFF358CACB1A4E1D6D45F65A5135C3BDDA3033488CB3E118308D3CC40FC947"
+      "Size": 9090,
+      "Sha256": "42462FCCFFFB84D7C566916493B2F5CD276CBF7D207E6E62AFDCB15A820B18FD"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreLandShaders.class",
@@ -1592,48 +1607,53 @@
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreWeatherShaders.class",
-      "Size": 2359,
-      "Sha256": "DE1518D3780E9C9693A02904CB208AA36A7A15A475AC863133A898AF24C8CBA5"
+      "Size": 2418,
+      "Sha256": "12E302822563259C14252EB04F00A5A150FEA8E8BB4EC5951CE1436FBE713563"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreWeatherState$1.class",
       "Size": 1083,
-      "Sha256": "7CCE79EFA8C1EE210FEBFDB3E15509345E1F654B99FF14B96E4EAC29068240E2"
+      "Sha256": "A4180F40CAFCACA6C4DFAC6E517C5189B7D3B6E83E535F3C808ECD0B2045EDA3"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreWeatherState$2.class",
       "Size": 1123,
-      "Sha256": "61716D98CE7CB76DFB7C9568E365238EFDC89A167A14BE6F9BA15E49C41EBDC2"
+      "Sha256": "08BEDE31FD1620E5DDB203C93D14A0991A7E3F4C7976BE73BFBEDC9A255D20F1"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/ShoreWeatherState$BakeLight.class",
+      "Size": 1472,
+      "Sha256": "1025154BEC0075510312C1DE1A952DF128474A4003C8D31FD842ACEF69F89C04"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreWeatherState$BloodBlend.class",
       "Size": 904,
-      "Sha256": "EDA4FB47ACE77ABC42A237B116285699B02B5A359E1D6494EA28C8BA6A6B72AE"
+      "Sha256": "AAC9BD3D59E2EC64ECE6CE35C7CAADD78BD6F8EC72DB8D0DB22CE23859DF4537"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreWeatherState$Entry.class",
-      "Size": 1391,
-      "Sha256": "85418C586FA1E935647DD640DD413B6AA5F915135A824A781ECBB42D9D55EA7E"
+      "Size": 1418,
+      "Sha256": "06E721C2E50AF6C0D81206094EDC5B2F068C6EBCC471760C433B8663EBADA40F"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreWeatherState$Finish.class",
       "Size": 1346,
-      "Sha256": "09933DA4C2E282D4DBC3D4D2D1DC7A42D426D30EEC35017AA1C5A98319F9F8CD"
+      "Sha256": "5C84F01762D5BFD0FFDED31840251E1AD7BEFF65B6F9DD0C15E10AA1BD75F512"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreWeatherState$Packet.class",
-      "Size": 4765,
-      "Sha256": "DD35B1420BB9E0CF816B120F124F3DFD2F181B7738C921CBAA754DCC76ADC9BB"
+      "Size": 4813,
+      "Sha256": "3E3D2E1DFA1919F7320BA1E3134FF999BE859F89048576A8339C50CC3CE0F2E9"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreWeatherState$Saved.class",
       "Size": 659,
-      "Sha256": "53F2BB4756DBA53182F3A0B494BB946D4C658ABC463D5DEB05FD6D43E118F8A8"
+      "Sha256": "4B56BD88E31FE98648D56D3884733A5B45A4DE744AD0992C8CB263702ED768E1"
     },
     {
       "Path": "antikristianos/pzoptpreloader/ShoreWeatherState.class",
-      "Size": 7957,
-      "Sha256": "97B4B058FC3D96471012F58F6A22333C7FAD9B08AA3C3D1610CA02F97C72BBD3"
+      "Size": 9075,
+      "Sha256": "0664A27EC5B1E49E8149A7BE628805BFAD859B0C6B26345B86B6F7E6ABAF9A26"
     },
     {
       "Path": "antikristianos/pzoptpreloader/SignedPackageHelpers.class",
@@ -3004,6 +3024,46 @@
       "Path": "antikristianos/pzoptpreloader/WallReflectionSource.class",
       "Size": 29759,
       "Sha256": "71EEACE824DCE414B3C857FB0EA18821C10480CB3872363E332FB58088DD275F"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/WindowAtlas$Pane.class",
+      "Size": 513,
+      "Sha256": "5C1E8A62D62AEB696FEB3A596875302C12A40D038C195EDA02A926CC69E61C94"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/WindowAtlas$Settings.class",
+      "Size": 421,
+      "Sha256": "B40D840D77C8E6360EB893A44B67AF2912797D2E63FDDFC5E3F8A137EF21E900"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/WindowAtlas$Tile.class",
+      "Size": 492,
+      "Sha256": "72C5A7895B9AE7E1EC8A874C2CB6C3E1F4D36DA5C9FAB26CE1A9166CEB24B53C"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/WindowAtlas.class",
+      "Size": 5351,
+      "Sha256": "6FC85F7352B57CC239D6BAD7D4ABC7BFA2582B3F17DEF30BC671A741C075487B"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/WindowReflectionRepair$1$1.class",
+      "Size": 2996,
+      "Sha256": "408E40DAE88438D6D013C41A186ADD47D9E640B08A8B89B1C20276A4C9AFD68B"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/WindowReflectionRepair$1.class",
+      "Size": 1510,
+      "Sha256": "99D37013082568E3442F897766EBB5AC5F72AF322A9BD242C66213BE4EA0CCB9"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/WindowReflectionRepair$2.class",
+      "Size": 1683,
+      "Sha256": "A5DFB4AD356ED3FA82A381F0BBC74BC490E6C8D685F074E1301922E9CB1E7DA2"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/WindowReflectionRepair.class",
+      "Size": 3462,
+      "Sha256": "FF55CDBB2A1F48436EF8B13ADCC4B30886C9B1D9BDB383D75BF985798C17FD09"
     },
     {
       "Path": "antikristianos/pzoptvehicle/VehicleLookEntry.class",

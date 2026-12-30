@@ -77,6 +77,7 @@ public final class ShoreFloorLighting {
             FBORenderChunk chunk=object.square.chunk.getRenderLevels(player).getFBOForLevel(0,zoom);
             if(chunk==null||chunk.depth==null||chunk.getMinLevel()!=0)return;
             Context context=new Context(chunk,player,zoom,lighting);
+            context.weatherBit=ShoreWeatherState.bit(object.square.x,object.square.y);
             context.pixelCloud=lighting&&a.waterPatched.getBoolean(null)&&!a.cloudFailed.getBoolean(null)&&(Boolean)a.cloudEnabled.invoke(null);
             CURRENT.set(context);
         }catch(ReflectiveOperationException error){throw new IllegalStateException("Shore lighting API unavailable",error);}
@@ -97,6 +98,7 @@ public final class ShoreFloorLighting {
         final float zoom,offX,offY;
         final FBORenderChunk chunk;final boolean lighting;
         boolean started,pixelCloud;
+        long weatherBit;
         Context(FBORenderChunk chunk,int player,float zoom){this(chunk,player,zoom,true);}
         Context(FBORenderChunk chunk,int player,float zoom,boolean lighting){
             this.chunk=chunk;this.lighting=lighting;this.pixelCloud=lighting;
@@ -170,11 +172,14 @@ public final class ShoreFloorLighting {
                     share=a.hasShare.getBoolean(entry);
                     if(old>0)fade=(Float)a.remaining.invoke(null,entry,System.nanoTime());
                 }else if(context.lighting&&Integer.valueOf(1).equals(a.bare.get(context.depth)))direct=((float[])a.dir.get(null))[3];
-                int weather=ShoreWeatherState.texture(context.chunk);bind(ShoreWeatherState.UNIT,weather);
+                var cache=ShoreWeatherState.current(context.chunk);
+                int weather=cache==null?0:cache.texture;
+                boolean unlit=cache!=null&&(cache.unlitSquares&context.weatherBit)!=0;
+                bind(ShoreWeatherState.UNIT,weather);
                 GL20.glUniform1i(u.weather,ShoreWeatherState.UNIT);GL20.glUniform1f(u.weatherEnabled,weather>0?1:0);
                 bind(TERM_UNIT,term);bind(OLD_UNIT,old>0?old:term);
                 GL20.glUniform1i(u.term,TERM_UNIT);GL20.glUniform1i(u.old,OLD_UNIT);
-                GL20.glUniform4f(u.params,term>0?1:0,direct,fade,0);
+                GL20.glUniform4f(u.params,term>0?1:0,direct,fade,unlit?1:0);
                 GL20.glUniform4f(u.cloudRead,share?1:0,a.cloudBindless.getBoolean(null)?1:0,a.cloudTermMips?a.cloudTermLod:0,a.cloudTermMips?1:-8);
                 int[] viewport=new int[4];GL11.glGetIntegerv(GL11.GL_VIEWPORT,viewport);
                 float dx=context.screenW*context.zoom/(viewport[2]*64f),dy=-context.screenH*context.zoom/(viewport[3]*32f);

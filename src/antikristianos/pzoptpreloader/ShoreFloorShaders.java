@@ -101,10 +101,7 @@ public final class ShoreFloorShaders {
             if (pzShoreEnabled < 0.5) return;
             vec4 pixel = vec4(gl_FragCoord.xy, 0.0, 1.0);
             vec2 uv = vec2(dot(pzShoreX, pixel), dot(pzShoreY, pixel));
-            if (pzShoreWeatherEnabled > 0.5) {
-                vec4 weather = texture2D(pzShoreWeather, uv);
-                PZ_SHORE_OUT.rgb = weather.rgb + PZ_SHORE_OUT.rgb * (1.0 - weather.a);
-            }
+        """ + ShoreWeatherShaders.APPLY + """
             float light = 1.0;
             if (pzShoreParams.x > 0.5) {
                 light = texture2D(pzShoreTerm, uv, -8.0).r;
