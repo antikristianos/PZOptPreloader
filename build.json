@@ -796,6 +796,26 @@
       "Sha256": "77E285C742ED003BD7E86D2BE1AA5EB78C5C1FA7DF18BB45D77F95A32ABAFD31"
     },
     {
+      "Path": "antikristianos/pzoptpreloader/OpenShelterRepair$1$1.class",
+      "Size": 1274,
+      "Sha256": "598041D0D2BD1B38791CE7EC870798DE0375C3D36F41DD73C44E4E6A52A5172A"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/OpenShelterRepair$1$2.class",
+      "Size": 1624,
+      "Sha256": "4998713C914F76A66C58B2B1392434652957A1CCDC9111AA3509823767C2B5D9"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/OpenShelterRepair$1.class",
+      "Size": 2248,
+      "Sha256": "0579F37B8315AA1B1E794ED34F09B3BC2DCE222BCB4C7E223A124B121AB6961E"
+    },
+    {
+      "Path": "antikristianos/pzoptpreloader/OpenShelterRepair.class",
+      "Size": 5355,
+      "Sha256": "3CEF75277DAFADF65C09E354068E518C618B975282C8C66D5BC870378FA63ECF"
+    },
+    {
       "Path": "antikristianos/pzoptpreloader/PatchHooks$DefaultModsSaved.class",
       "Size": 1153,
       "Sha256": "A1068911433393EE80A991A98984EE2D3FD18D28D42879FCE8A4498F91C06ED8"
@@ -928,12 +948,12 @@
     {
       "Path": "antikristianos/pzoptpreloader/Payload$SourceUnavailable.class",
       "Size": 642,
-      "Sha256": "8DF9E6340E48F942ADF4DE4C36C50B451534FBAFDD0C0813E1EBE4B29E266A78"
+      "Sha256": "419A119B9C1A3A3C5001AB265F8A3B9DDC88C144F5F3AC3C98FA6D270292D061"
     },
     {
       "Path": "antikristianos/pzoptpreloader/Payload.class",
-      "Size": 30671,
-      "Sha256": "8E62D3DEEF367FB547198F31766F155AE68B74B29FA9FF5A7B552E5F9F57AA56"
+      "Size": 30754,
+      "Sha256": "DDDF2727B13CFB2C70D9DB1C7C01BE82022155AC1B03F86827261DB746052695"
     },
     {
       "Path": "antikristianos/pzoptpreloader/PayloadFile.class",
@@ -3028,22 +3048,22 @@
     {
       "Path": "antikristianos/pzoptpreloader/WindowAtlas$Pane.class",
       "Size": 513,
-      "Sha256": "5C1E8A62D62AEB696FEB3A596875302C12A40D038C195EDA02A926CC69E61C94"
+      "Sha256": "F2AE2D883E286AF94E0FD08E23D172E59BBC10CA6AC729692499E8DABCF9DC17"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WindowAtlas$Settings.class",
-      "Size": 421,
-      "Sha256": "B40D840D77C8E6360EB893A44B67AF2912797D2E63FDDFC5E3F8A137EF21E900"
+      "Size": 505,
+      "Sha256": "4C9A94141884C6D9E9B35AABB3565647615AE11D48DCF129AF66A09410D844BD"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WindowAtlas$Tile.class",
       "Size": 492,
-      "Sha256": "72C5A7895B9AE7E1EC8A874C2CB6C3E1F4D36DA5C9FAB26CE1A9166CEB24B53C"
+      "Sha256": "4254B8D5353D1A122DAF60EC0B62AB8DFF4956F18D2677D131DAA867F448E3A2"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WindowAtlas.class",
-      "Size": 5351,
-      "Sha256": "6FC85F7352B57CC239D6BAD7D4ABC7BFA2582B3F17DEF30BC671A741C075487B"
+      "Size": 5623,
+      "Sha256": "864F7631A2B37546CDA8A90E64851910EA3316FA91C650626A74548E0048F6FB"
     },
     {
       "Path": "antikristianos/pzoptpreloader/WindowReflectionRepair$1$1.class",
